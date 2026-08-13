@@ -5,7 +5,6 @@ import {
   Shield,
   User,
   Users,
-  Palette,
   Download,
   Save,
   Lock,
@@ -50,7 +49,6 @@ export default function Settings() {
   const [emailAlerts, setEmailAlerts] = useState(true);
   const [lowScoreAlerts, setLowScoreAlerts] = useState(true);
   const [weeklyDigest, setWeeklyDigest] = useState(true);
-  const [autoTranscribe, setAutoTranscribe] = useState(true);
   const [twoFactor, setTwoFactor] = useState(false);
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
@@ -187,23 +185,11 @@ export default function Settings() {
         <Card className="border-none shadow-sm rounded-2xl bg-white">
           <CardHeader className="pb-0">
             <CardTitle className="text-base font-semibold text-[#1e3a5f] flex items-center gap-2">
-              <Palette className="h-4 w-4" />
-              Call Analysis
+              <Shield className="h-4 w-4" />
+              Security
             </CardTitle>
           </CardHeader>
           <CardContent className="pt-2">
-            <SettingRow
-              icon={Shield}
-              title="Auto-transcribe new calls"
-              description="Generate transcripts automatically after each recorded call."
-              control={
-                <Switch
-                  checked={autoTranscribe}
-                  onCheckedChange={setAutoTranscribe}
-                />
-              }
-            />
-            <Separator />
             <SettingRow
               icon={User}
               title="Require two-factor authentication"

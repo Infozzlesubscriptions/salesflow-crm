@@ -1,18 +1,4 @@
 import {
-  BarChart,
-  Bar,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip,
-  ResponsiveContainer,
-  LineChart,
-  Line,
-  PieChart,
-  Pie,
-  Cell,
-} from "recharts";
-import {
   Phone,
   TrendingUp,
   Clock,
@@ -22,9 +8,13 @@ import {
   ArrowUpRight,
   ArrowDownRight,
 } from "lucide-react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { AppShell } from "@/components/layout/AppShell";
+import { AiScoreTrendChart } from "@/components/dashboard/AiScoreTrendChart";
+import { CallOutcomesChart } from "@/components/dashboard/CallOutcomesChart";
+import { CallsByRepChart } from "@/components/dashboard/CallsByRepChart";
 import { dummyCalls, formatDuration } from "@/data/dummyCalls";
+import type { CallRecord } from "@/types/call";
 import { cn } from "@/lib/utils";
 
 function KpiCard({
@@ -77,9 +67,56 @@ function KpiCard({
   );
 }
 
+// Data transformers — these map raw call records into chart-friendly shapes.
+// Replace these with HubSpot data mappers when integrating with HubSpot APIs.
+function getOutcomeChartData(calls: CallRecord[]) {
+  const counts: Record<string, number> = {};
+  calls.forEach((call) => {
+    counts[call.outcome] = (counts[call.outcome] || 0) + 1;
+  });
+  return Object.entries(counts)
+    .map(([outcome, count]) => ({ outcome, count }))
+    .sort((a, b) => b.count - a.count);
+}
+
+function getRepChartData(calls: CallRecord[]) {
+  const counts: Record<string, number> = {};
+  calls.forEach((call) => {
+    counts[call.salesperson] = (counts[call.salesperson] || 0) + 1;
+  });
+  return Object.entries(counts)
+    .map(([rep, count]) => ({ rep, count }))
+    .sort((a, b) => b.count - a.count)
+    .slice(0, 8);
+}
+
+function getAiScoreTrendData(calls: CallRecord[]) {
+  const byWeek: Record<string, number[]> = {};
+  calls.forEach((call) => {
+    const date = new Date(call.dateTime);
+    const start = new Date(date.getFullYear(), 0, 1);
+    const days = Math.floor(
+      (date.getTime() - start.getTime()) / (24 * 60 * 60 * 1000)
+    );
+    const week = Math.ceil(days / 7);
+    const key = `W${week.toString().padStart(2, "0")}`;
+    byWeek[key] = byWeek[key] || [];
+    byWeek[key].push(call.aiScore);
+  });
+  return Object.entries(byWeek)
+    .sort(([a], [b]) => a.localeCompare(b))
+    .slice(-8)
+    .map(([period, scores]) => ({
+      period,
+      score: Math.round(scores.reduce((a, b) => a + b, 0) / scores.length),
+    }));
+}
+
 export default function Dashboard() {
   const totalCalls = dummyCalls.length;
-  const completedCalls = dummyCalls.filter((c) => c.status === "Completed").length;
+  const completedCalls = dummyCalls.filter(
+    (c) => c.status === "Completed"
+  ).length;
   const avgScore = Math.round(
     dummyCalls.reduce((sum, c) => sum + c.aiScore, 0) / totalCalls
   );
@@ -89,51 +126,10 @@ export default function Dashboard() {
   const connectRate = Math.round((completedCalls / totalCalls) * 100);
   const followUps = dummyCalls.filter((c) => c.outcome === "Follow Up").length;
 
-  // Outcome distribution
-  const outcomeCounts: Record<string, number> = {};
-  dummyCalls.forEach((c) => {
-    outcomeCounts[c.outcome] = (outcomeCounts[c.outcome] || 0) + 1;
-  });
-  const outcomeData = Object.entries(outcomeCounts).map(([name, value]) => ({
-    name,
-    value,
-  }));
-
-  // Score trend (by week)
-  const dateToWeek = (iso: string) => {
-    const d = new Date(iso);
-    const start = new Date(d.getFullYear(), 0, 1);
-    const days = Math.floor(
-      (d.getTime() - start.getTime()) / (24 * 60 * 60 * 1000)
-    );
-    const week = Math.ceil(days / 7);
-    return `${d.getFullYear()}-W${week.toString().padStart(2, "0")}`;
-  };
-  const scoreByWeek: Record<string, number[]> = {};
-  dummyCalls.forEach((c) => {
-    const w = dateToWeek(c.dateTime);
-    scoreByWeek[w] = scoreByWeek[w] || [];
-    scoreByWeek[w].push(c.aiScore);
-  });
-  const trendData = Object.entries(scoreByWeek)
-    .sort(([a], [b]) => a.localeCompare(b))
-    .slice(-8)
-    .map(([week, scores]) => ({
-      week: week.split("-W")[1],
-      score: Math.round(scores.reduce((a, b) => a + b, 0) / scores.length),
-    }));
-
-  // Calls by salesperson
   const repCounts: Record<string, number> = {};
   dummyCalls.forEach((c) => {
     repCounts[c.salesperson] = (repCounts[c.salesperson] || 0) + 1;
   });
-  const repData = Object.entries(repCounts)
-    .map(([name, value]) => ({ name: name.split(" ")[0], value }))
-    .sort((a, b) => b.value - a.value)
-    .slice(0, 8);
-
-  const pieColors = ["#1e3a5f", "#3b82f6", "#0ea5e9", "#22c55e", "#f59e0b", "#ef4444", "#8b5cf6"];
 
   return (
     <AppShell>
@@ -197,125 +193,11 @@ export default function Dashboard() {
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-          <Card className="border-none shadow-sm rounded-2xl bg-white">
-            <CardHeader className="pb-2">
-              <CardTitle className="text-base font-semibold text-[#1e3a5f]">
-                AI Score Trend
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="h-64">
-                <ResponsiveContainer width="100%" height="100%">
-                  <LineChart data={trendData}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-                    <XAxis dataKey="week" tick={{ fontSize: 12 }} stroke="#94a3b8" />
-                    <YAxis domain={[0, 100]} tick={{ fontSize: 12 }} stroke="#94a3b8" />
-                    <Tooltip
-                      contentStyle={{
-                        borderRadius: "0.75rem",
-                        border: "none",
-                        boxShadow: "0 4px 6px -1px rgb(0 0 0 / 0.1)",
-                      }}
-                    />
-                    <Line
-                      type="monotone"
-                      dataKey="score"
-                      stroke="#1e3a5f"
-                      strokeWidth={3}
-                      dot={{ r: 4, fill: "#1e3a5f" }}
-                      activeDot={{ r: 6 }}
-                    />
-                  </LineChart>
-                </ResponsiveContainer>
-              </div>
-            </CardContent>
-          </Card>
-
-          <Card className="border-none shadow-sm rounded-2xl bg-white">
-            <CardHeader className="pb-2">
-              <CardTitle className="text-base font-semibold text-[#1e3a5f]">
-                Call Outcomes
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="h-64">
-                <ResponsiveContainer width="100%" height="100%">
-                  <PieChart>
-                    <Pie
-                      data={outcomeData}
-                      cx="50%"
-                      cy="50%"
-                      innerRadius={60}
-                      outerRadius={90}
-                      paddingAngle={2}
-                      dataKey="value"
-                    >
-                      {outcomeData.map((_, index) => (
-                        <Cell
-                          key={`cell-${index}`}
-                          fill={pieColors[index % pieColors.length]}
-                        />
-                      ))}
-                    </Pie>
-                    <Tooltip
-                      contentStyle={{
-                        borderRadius: "0.75rem",
-                        border: "none",
-                        boxShadow: "0 4px 6px -1px rgb(0 0 0 / 0.1)",
-                      }}
-                    />
-                  </PieChart>
-                </ResponsiveContainer>
-              </div>
-              <div className="flex flex-wrap gap-3 justify-center mt-2">
-                {outcomeData.map((item, idx) => (
-                  <div key={item.name} className="flex items-center gap-1.5">
-                    <span
-                      className="h-2.5 w-2.5 rounded-full"
-                      style={{
-                        backgroundColor: pieColors[idx % pieColors.length],
-                      }}
-                    />
-                    <span className="text-xs text-slate-600">{item.name}</span>
-                  </div>
-                ))}
-              </div>
-            </CardContent>
-          </Card>
+          <AiScoreTrendChart data={getAiScoreTrendData(dummyCalls)} />
+          <CallOutcomesChart data={getOutcomeChartData(dummyCalls)} />
         </div>
 
-        <Card className="border-none shadow-sm rounded-2xl bg-white">
-          <CardHeader className="pb-2">
-            <CardTitle className="text-base font-semibold text-[#1e3a5f]">
-              Calls by Salesperson
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="h-64">
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={repData} layout="vertical" margin={{ left: 8 }}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" horizontal={false} />
-                  <XAxis type="number" tick={{ fontSize: 12 }} stroke="#94a3b8" />
-                  <YAxis
-                    dataKey="name"
-                    type="category"
-                    tick={{ fontSize: 12 }}
-                    stroke="#94a3b8"
-                    width={60}
-                  />
-                  <Tooltip
-                    contentStyle={{
-                      borderRadius: "0.75rem",
-                      border: "none",
-                      boxShadow: "0 4px 6px -1px rgb(0 0 0 / 0.1)",
-                    }}
-                  />
-                  <Bar dataKey="value" fill="#1e3a5f" radius={[0, 6, 6, 0]} />
-                </BarChart>
-              </ResponsiveContainer>
-            </div>
-          </CardContent>
-        </Card>
+        <CallsByRepChart data={getRepChartData(dummyCalls)} />
       </div>
     </AppShell>
   );

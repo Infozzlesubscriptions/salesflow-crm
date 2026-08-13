@@ -1,3 +1,4 @@
+import { useState, useEffect } from "react";
 import {
   Sheet,
   SheetContent,
@@ -11,6 +12,8 @@ import { Progress } from "@/components/ui/progress";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
+import { toast } from "sonner";
 import {
   Phone,
   Clock,
@@ -29,6 +32,8 @@ import {
   ShieldCheck,
   FileText,
   Bot,
+  StickyNote,
+  Save,
 } from "lucide-react";
 import type { CallRecord } from "@/types/call";
 import { formatDateTime, formatDuration } from "@/data/dummyCalls";
@@ -275,59 +280,127 @@ export function CallDetailDrawer({
   );
 }
 
+const NOTES_KEY = "salesflow_call_notes";
+
+function useCallNotes(callId: string) {
+  const [notes, setNotes] = useState<string>("");
+
+  useEffect(() => {
+    try {
+      const all = JSON.parse(localStorage.getItem(NOTES_KEY) || "{}");
+      setNotes(all[callId] || "");
+    } catch {
+      setNotes("");
+    }
+  }, [callId]);
+
+  const saveNotes = (value: string) => {
+    try {
+      const all = JSON.parse(localStorage.getItem(NOTES_KEY) || "{}");
+      all[callId] = value;
+      localStorage.setItem(NOTES_KEY, JSON.stringify(all));
+      setNotes(value);
+    } catch {
+      setNotes(value);
+    }
+  };
+
+  return { notes, saveNotes };
+}
+
 function TranscriptContent({ call }: { call: CallRecord }) {
   const lines = call.transcript.split("\n").filter((l) => l.trim());
+  const { notes, saveNotes } = useCallNotes(call.id);
+  const [draft, setDraft] = useState(notes);
+
+  useEffect(() => {
+    setDraft(notes);
+  }, [notes, call.id]);
+
+  const handleSave = () => {
+    saveNotes(draft);
+    toast.success("Manager notes saved.");
+  };
 
   return (
-    <Card className="border-none shadow-sm rounded-2xl bg-white">
-      <CardHeader className="pb-3">
-        <CardTitle className="text-sm font-semibold text-[#1e3a5f] flex items-center gap-2">
-          <FileText className="h-4 w-4" />
-          Full Transcript
-        </CardTitle>
-      </CardHeader>
-      <CardContent className="pt-0">
-        {call.analysis.transcriptWarning && (
-          <div className="mb-4 flex items-start gap-2 rounded-lg bg-amber-50 p-3 text-amber-800">
-            <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
-            <p className="text-xs font-medium">
-              {call.analysis.transcriptWarning}
-            </p>
-          </div>
-        )}
-        <div className="space-y-3">
-          {lines.map((line, i) => {
-            const match = line.match(/^([^:]+):\s*(.*)$/);
-            const isRep = match ? match[1].trim().toLowerCase() === "rep" : false;
-            const speaker = isRep ? call.salesperson : match ? match[1].trim() : call.client;
-            const text = match ? match[2].trim() : line;
+    <div className="space-y-5">
+      <Card className="border-none shadow-sm rounded-2xl bg-white">
+        <CardHeader className="pb-3">
+          <CardTitle className="text-sm font-semibold text-[#1e3a5f] flex items-center gap-2">
+            <FileText className="h-4 w-4" />
+            Full Transcript
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="pt-0">
+          {call.analysis.transcriptWarning && (
+            <div className="mb-4 flex items-start gap-2 rounded-lg bg-amber-50 p-3 text-amber-800">
+              <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
+              <p className="text-xs font-medium">
+                {call.analysis.transcriptWarning}
+              </p>
+            </div>
+          )}
+          <div className="space-y-3">
+            {lines.map((line, i) => {
+              const match = line.match(/^([^:]+):\s*(.*)$/);
+              const isRep = match ? match[1].trim().toLowerCase() === "rep" : false;
+              const speaker = isRep ? call.salesperson : match ? match[1].trim() : call.client;
+              const text = match ? match[2].trim() : line;
 
-            return (
-              <div key={i} className="flex gap-3">
-                <div
-                  className={cn(
-                    "h-7 w-7 rounded-full shrink-0 flex items-center justify-center text-[10px] font-bold",
-                    isRep
-                      ? "bg-[#1e3a5f] text-white"
-                      : "bg-slate-200 text-slate-700"
-                  )}
-                >
-                  {speaker.split(" ")[0][0]}
+              return (
+                <div key={i} className="flex gap-3">
+                  <div
+                    className={cn(
+                      "h-7 w-7 rounded-full shrink-0 flex items-center justify-center text-[10px] font-bold",
+                      isRep
+                        ? "bg-[#1e3a5f] text-white"
+                        : "bg-slate-200 text-slate-700"
+                    )}
+                  >
+                    {speaker.split(" ")[0][0]}
+                  </div>
+                  <div className="flex-1">
+                    <p className="text-xs font-semibold text-slate-900 mb-0.5">
+                      {speaker}
+                    </p>
+                    <p className="text-sm text-slate-700 leading-relaxed">
+                      {text}
+                    </p>
+                  </div>
                 </div>
-                <div className="flex-1">
-                  <p className="text-xs font-semibold text-slate-900 mb-0.5">
-                    {speaker}
-                  </p>
-                  <p className="text-sm text-slate-700 leading-relaxed">
-                    {text}
-                  </p>
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      </CardContent>
-    </Card>
+              );
+            })}
+          </div>
+        </CardContent>
+      </Card>
+
+      <Card className="border-none shadow-sm rounded-2xl bg-white">
+        <CardHeader className="pb-3">
+          <CardTitle className="text-sm font-semibold text-[#1e3a5f] flex items-center gap-2">
+            <StickyNote className="h-4 w-4" />
+            Manager Notes
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="pt-0 space-y-3">
+          <Textarea
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
+            placeholder="Add coaching notes, follow-up reminders, or context for this call..."
+            className="min-h-[120px] rounded-xl border-slate-200 focus-visible:ring-[#1e3a5f] resize-none"
+          />
+          <div className="flex justify-end">
+            <Button
+              onClick={handleSave}
+              className="bg-[#1e3a5f] hover:bg-[#152a45] text-white rounded-xl"
+              size="sm"
+            >
+              <Save className="h-4 w-4 mr-1.5" />
+              Save Notes
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
+    </div>
   );
 }
 
