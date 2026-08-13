@@ -5,126 +5,25 @@ import {
   RefreshCw,
   Users,
   Target,
-  ArrowUpRight,
-  ArrowDownRight,
 } from "lucide-react";
-import { Card, CardContent } from "@/components/ui/card";
 import { AppShell } from "@/components/layout/AppShell";
 import { AiScoreTrendChart } from "@/components/dashboard/AiScoreTrendChart";
 import { CallOutcomesChart } from "@/components/dashboard/CallOutcomesChart";
 import { CallsByRepChart } from "@/components/dashboard/CallsByRepChart";
+import { KpiCard } from "@/components/dashboard/KpiCard";
 import { dummyCalls, formatDuration } from "@/data/dummyCalls";
-import type { CallRecord } from "@/types/call";
-import { cn } from "@/lib/utils";
-
-function KpiCard({
-  title,
-  value,
-  subtitle,
-  icon: Icon,
-  trend,
-}: {
-  title: string;
-  value: string;
-  subtitle: string;
-  icon: React.ElementType;
-  trend?: { value: string; up: boolean };
-}) {
-  return (
-    <Card className="border-none shadow-sm rounded-2xl bg-white">
-      <CardContent className="p-5">
-        <div className="flex items-start justify-between">
-          <div className="space-y-3">
-            <p className="text-sm font-medium text-slate-500">{title}</p>
-            <p className="text-2xl font-bold text-[#1e3a5f]">{value}</p>
-          </div>
-          <div className="h-10 w-10 rounded-xl bg-[#1e3a5f]/10 flex items-center justify-center">
-            <Icon className="h-5 w-5 text-[#1e3a5f]" />
-          </div>
-        </div>
-        <div className="mt-4 flex items-center gap-2">
-          {trend && (
-            <span
-              className={cn(
-                "inline-flex items-center gap-0.5 text-xs font-semibold",
-                trend.up ? "text-emerald-600" : "text-rose-600"
-              )}
-            >
-              {trend.up ? (
-                <ArrowUpRight className="h-3.5 w-3.5" />
-              ) : (
-                <ArrowDownRight className="h-3.5 w-3.5" />
-              )}
-              {trend.value}
-            </span>
-          )}
-          <span className="text-xs text-slate-400">{subtitle}</span>
-        </div>
-      </CardContent>
-    </Card>
-  );
-}
-
-function getCallsInRange(calls: CallRecord[], start: Date, end: Date) {
-  return calls.filter((call) => {
-    const d = new Date(call.dateTime);
-    return d >= start && d < end;
-  });
-}
-
-function computeTrend(current: number, previous: number) {
-  if (previous === 0 || current === previous) return undefined;
-  const change = ((current - previous) / previous) * 100;
-  return {
-    value: `${Math.abs(Math.round(change))}%`,
-    up: change >= 0,
-  };
-}
-
-// Data transformers — these map raw call records into chart-friendly shapes.
-// Replace these with HubSpot data mappers when integrating with HubSpot APIs.
-function getOutcomeChartData(calls: CallRecord[]) {
-  const counts: Record<string, number> = {};
-  calls.forEach((call) => {
-    counts[call.outcome] = (counts[call.outcome] || 0) + 1;
-  });
-  return Object.entries(counts)
-    .map(([outcome, count]) => ({ outcome, count }))
-    .sort((a, b) => b.count - a.count);
-}
-
-function getRepChartData(calls: CallRecord[]) {
-  const counts: Record<string, number> = {};
-  calls.forEach((call) => {
-    counts[call.salesperson] = (counts[call.salesperson] || 0) + 1;
-  });
-  return Object.entries(counts)
-    .map(([rep, count]) => ({ rep, count }))
-    .sort((a, b) => b.count - a.count)
-    .slice(0, 8);
-}
-
-function getAiScoreTrendData(calls: CallRecord[]) {
-  const byWeek: Record<string, number[]> = {};
-  calls.forEach((call) => {
-    const date = new Date(call.dateTime);
-    const start = new Date(date.getFullYear(), 0, 1);
-    const days = Math.floor(
-      (date.getTime() - start.getTime()) / (24 * 60 * 60 * 1000)
-    );
-    const week = Math.ceil(days / 7);
-    const key = `W${week.toString().padStart(2, "0")}`;
-    byWeek[key] = byWeek[key] || [];
-    byWeek[key].push(call.aiScore);
-  });
-  return Object.entries(byWeek)
-    .sort(([a], [b]) => a.localeCompare(b))
-    .slice(-8)
-    .map(([period, scores]) => ({
-      period,
-      score: Math.round(scores.reduce((a, b) => a + b, 0) / scores.length),
-    }));
-}
+import {
+  getCallsInRange,
+  computeTrend,
+  computeAvgScore,
+  computeAvgDuration,
+  computeFollowUps,
+  computeHighIntentCalls,
+  computeActiveReps,
+  getOutcomeChartData,
+  getRepChartData,
+  getAiScoreTrendData,
+} from "@/lib/dashboardMetrics";
 
 export default function Dashboard() {
   const now = new Date();
@@ -139,48 +38,20 @@ export default function Dashboard() {
   const totalCalls = currentCalls.length;
   const previousTotalCalls = previousCalls.length;
 
-  const avgScore = currentCalls.length
-    ? Math.round(
-        currentCalls.reduce((sum, c) => sum + c.aiScore, 0) / currentCalls.length
-      )
-    : 0;
-  const previousAvgScore = previousCalls.length
-    ? Math.round(
-        previousCalls.reduce((sum, c) => sum + c.aiScore, 0) / previousCalls.length
-      )
-    : 0;
+  const avgScore = computeAvgScore(currentCalls);
+  const previousAvgScore = computeAvgScore(previousCalls);
 
-  const completedCalls = currentCalls.filter((c) => c.status === "Completed");
-  const previousCompletedCalls = previousCalls.filter(
-    (c) => c.status === "Completed"
-  );
-  const avgDuration = completedCalls.length
-    ? Math.round(
-        completedCalls.reduce((sum, c) => sum + c.durationSeconds, 0) /
-          completedCalls.length
-      )
-    : 0;
-  const previousAvgDuration = previousCompletedCalls.length
-    ? Math.round(
-        previousCompletedCalls.reduce((sum, c) => sum + c.durationSeconds, 0) /
-          previousCompletedCalls.length
-      )
-    : 0;
+  const avgDuration = computeAvgDuration(currentCalls);
+  const previousAvgDuration = computeAvgDuration(previousCalls);
 
-  const followUps = currentCalls.filter((c) => c.outcome === "Follow Up").length;
-  const previousFollowUps = previousCalls.filter(
-    (c) => c.outcome === "Follow Up"
-  ).length;
+  const followUps = computeFollowUps(currentCalls);
+  const previousFollowUps = computeFollowUps(previousCalls);
 
-  const highIntentCalls = currentCalls.filter(
-    (c) => c.analysis.buyerIntent === "High"
-  ).length;
-  const previousHighIntentCalls = previousCalls.filter(
-    (c) => c.analysis.buyerIntent === "High"
-  ).length;
+  const highIntentCalls = computeHighIntentCalls(currentCalls);
+  const previousHighIntentCalls = computeHighIntentCalls(previousCalls);
 
-  const activeReps = new Set(currentCalls.map((c) => c.salesperson)).size;
-  const previousActiveReps = new Set(previousCalls.map((c) => c.salesperson)).size;
+  const activeReps = computeActiveReps(currentCalls);
+  const previousActiveReps = computeActiveReps(previousCalls);
 
   return (
     <AppShell>

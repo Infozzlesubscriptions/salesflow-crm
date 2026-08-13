@@ -1,18 +1,16 @@
 import { useMemo, useState } from "react";
-import { format, isSameDay, isAfter, isBefore, startOfDay, endOfDay } from "date-fns";
+import { isSameDay, isAfter, isBefore, startOfDay, endOfDay } from "date-fns";
 import {
   Search,
   SlidersHorizontal,
   FileText,
   ChevronLeft,
   ChevronRight,
-  CalendarIcon,
   X,
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import {
   Select,
   SelectContent,
@@ -20,12 +18,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
-import { Calendar } from "@/components/ui/calendar";
+import { DatePicker } from "@/components/ui/DatePicker";
 import {
   Table,
   TableBody,
@@ -36,113 +29,35 @@ import {
 } from "@/components/ui/table";
 import { AppShell } from "@/components/layout/AppShell";
 import { CallDetailDrawer } from "@/components/calls/CallDetailDrawer";
+import { StatusBadge, OutcomeBadge, ScoreBadge } from "@/components/calls/CallBadges";
+import RepCallsView from "@/components/calls/RepCallsView";
 import {
   dummyCalls,
   salespersons,
   formatDuration,
   formatDateTime,
 } from "@/data/dummyCalls";
-import { cn } from "@/lib/utils";
+import { useAuth } from "@/contexts/AuthContext";
 
 const outcomes = Array.from(new Set(dummyCalls.map((c) => c.outcome))).sort();
 const statuses = Array.from(new Set(dummyCalls.map((c) => c.status))).sort();
 const directions = ["Inbound", "Outbound"];
 
-function StatusBadge({ status }: { status: string }) {
-  const colors: Record<string, string> = {
-    Completed: "bg-emerald-100 text-emerald-700",
-    "No Answer": "bg-slate-100 text-slate-700",
-    Voicemail: "bg-amber-100 text-amber-700",
-    Canceled: "bg-rose-100 text-rose-700",
-  };
-  return (
-    <Badge
-      variant="secondary"
-      className={cn(
-        "font-medium text-[10px] uppercase tracking-wide",
-        colors[status]
-      )}
-    >
-      {status}
-    </Badge>
-  );
-}
-
-function OutcomeBadge({ outcome }: { outcome: string }) {
-  const colors: Record<string, string> = {
-    "Demo Scheduled": "bg-blue-100 text-blue-700",
-    "Proposal Sent": "bg-indigo-100 text-indigo-700",
-    "Closed Won": "bg-emerald-100 text-emerald-700",
-    "Closed Lost": "bg-rose-100 text-rose-700",
-    "Follow Up": "bg-amber-100 text-amber-700",
-    "Not Interested": "bg-slate-100 text-slate-700",
-    Qualifying: "bg-cyan-100 text-cyan-700",
-  };
-  return (
-    <Badge
-      variant="secondary"
-      className={cn("font-medium text-[10px]", colors[outcome])}
-    >
-      {outcome}
-    </Badge>
-  );
-}
-
-function ScoreBadge({ score }: { score: number }) {
-  const color =
-    score >= 80
-      ? "text-emerald-600 bg-emerald-50"
-      : score >= 60
-        ? "text-amber-600 bg-amber-50"
-        : "text-rose-600 bg-rose-50";
-  return (
-    <span
-      className={cn(
-        "inline-flex items-center justify-center h-7 w-10 rounded-lg text-xs font-bold",
-        color
-      )}
-    >
-      {score}
-    </span>
-  );
-}
-
-function DatePicker({
-  date,
-  onSelect,
-  placeholder,
-}: {
-  date: Date | undefined;
-  onSelect: (date: Date | undefined) => void;
-  placeholder: string;
-}) {
-  return (
-    <Popover>
-      <PopoverTrigger asChild>
-        <Button
-          variant="outline"
-          className={cn(
-            "w-full justify-start text-left font-normal rounded-xl border-slate-200 h-10",
-            !date && "text-slate-400"
-          )}
-        >
-          <CalendarIcon className="mr-2 h-4 w-4 text-slate-400" />
-          {date ? format(date, "MMM d, yyyy") : placeholder}
-        </Button>
-      </PopoverTrigger>
-      <PopoverContent className="w-auto p-0" align="start">
-        <Calendar
-          mode="single"
-          selected={date}
-          onSelect={onSelect}
-          initialFocus
-        />
-      </PopoverContent>
-    </Popover>
-  );
-}
-
 export default function Calls() {
+  const { user } = useAuth();
+
+  if (user?.role === "rep") {
+    return (
+      <AppShell>
+        <RepCallsView />
+      </AppShell>
+    );
+  }
+
+  return <ManagerCalls />;
+}
+
+function ManagerCalls() {
   const [search, setSearch] = useState("");
   const [salesperson, setSalesperson] = useState<string>("all");
   const [outcome, setOutcome] = useState<string>("all");
@@ -169,9 +84,13 @@ export default function Calls() {
         direction === "all" || call.direction === direction;
 
       const matchesFrom =
-        !dateFrom || isAfter(callDate, startOfDay(dateFrom)) || isSameDay(callDate, dateFrom);
+        !dateFrom ||
+        isAfter(callDate, startOfDay(dateFrom)) ||
+        isSameDay(callDate, dateFrom);
       const matchesTo =
-        !dateTo || isBefore(callDate, endOfDay(dateTo)) || isSameDay(callDate, dateTo);
+        !dateTo ||
+        isBefore(callDate, endOfDay(dateTo)) ||
+        isSameDay(callDate, dateTo);
 
       return (
         matchesSearch &&

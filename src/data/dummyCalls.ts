@@ -313,7 +313,7 @@ function generateCalls(count: number): CallRecord[] {
     date.setDate(date.getDate() - daysAgo);
     date.setHours(randomInt(8, 18), [0, 15, 30, 45][randomInt(0, 3)], 0, 0);
 
-    const salesperson = pick(salespeople);
+    const salesperson = salespeople[i % salespeople.length];
     const client = pick(clients);
     const company = pick(companies);
     const transcript = pick(transcripts);
@@ -425,7 +425,7 @@ function generateCalls(count: number): CallRecord[] {
   );
 }
 
-export const dummyCalls = generateCalls(48);
+export const dummyCalls = generateCalls(200);
 
 export const salespersons = Array.from(
   new Set(dummyCalls.map((c) => c.salesperson))

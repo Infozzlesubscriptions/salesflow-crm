@@ -6,10 +6,13 @@ import {
   ReactNode,
 } from "react";
 
+export type UserRole = "manager" | "rep";
+
 export interface User {
   id: string;
   name: string;
   email: string;
+  role: UserRole;
 }
 
 interface AuthContextValue {
@@ -22,11 +25,23 @@ interface AuthContextValue {
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 
-const DUMMY_USER: User = {
-  id: "user-1",
+const MANAGER: User = {
+  id: "user-manager",
   name: "Jordan Mitchell",
   email: "manager@salesflow.io",
+  role: "manager",
 };
+
+const SALES_REPS: User[] = [
+  { id: "user-alex", name: "Alex Rivera", email: "alex.rivera@salesflow.io", role: "rep" },
+  { id: "user-jordan-chen", name: "Jordan Chen", email: "jordan.chen@salesflow.io", role: "rep" },
+  { id: "user-morgan", name: "Morgan Blake", email: "morgan.blake@salesflow.io", role: "rep" },
+  { id: "user-taylor", name: "Taylor Brooks", email: "taylor.brooks@salesflow.io", role: "rep" },
+  { id: "user-casey", name: "Casey Patel", email: "casey.patel@salesflow.io", role: "rep" },
+  { id: "user-riley", name: "Riley Nguyen", email: "riley.nguyen@salesflow.io", role: "rep" },
+  { id: "user-sam", name: "Sam Torres", email: "sam.torres@salesflow.io", role: "rep" },
+  { id: "user-drew", name: "Drew Mitchell", email: "drew.mitchell@salesflow.io", role: "rep" },
+];
 
 const DUMMY_PASSWORD = "password123";
 const ACCOUNTS_KEY = "salesflow_accounts";
@@ -45,10 +60,28 @@ function saveAccounts(accounts: Record<string, { user: User; password: string }>
   localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(accounts));
 }
 
+function isValidUser(value: unknown): value is User {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    "id" in value &&
+    "name" in value &&
+    "email" in value &&
+    "role" in value &&
+    ((value as User).role === "manager" || (value as User).role === "rep")
+  );
+}
+
 function loadSession(): User | null {
   try {
     const raw = localStorage.getItem(SESSION_KEY);
-    return raw ? JSON.parse(raw) : null;
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (!isValidUser(parsed)) {
+      localStorage.removeItem(SESSION_KEY);
+      return null;
+    }
+    return parsed;
   } catch {
     return null;
   }
@@ -62,16 +95,33 @@ function saveSession(user: User | null) {
   }
 }
 
+function seedAccounts() {
+  const accounts = loadAccounts();
+  let changed = false;
+
+  if (!accounts[MANAGER.email]) {
+    accounts[MANAGER.email] = { user: MANAGER, password: DUMMY_PASSWORD };
+    changed = true;
+  }
+
+  SALES_REPS.forEach((rep) => {
+    if (!accounts[rep.email]) {
+      accounts[rep.email] = { user: rep, password: DUMMY_PASSWORD };
+      changed = true;
+    }
+  });
+
+  if (changed) {
+    saveAccounts(accounts);
+  }
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
-    const accounts = loadAccounts();
-    if (!accounts[DUMMY_USER.email]) {
-      accounts[DUMMY_USER.email] = { user: DUMMY_USER, password: DUMMY_PASSWORD };
-      saveAccounts(accounts);
-    }
+    seedAccounts();
     setUser(loadSession());
     setIsLoading(false);
   }, []);
@@ -109,6 +159,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       id: `user-${Date.now()}`,
       name: name.trim(),
       email: normalizedEmail,
+      role: "manager",
     };
     accounts[normalizedEmail] = { user: newUser, password };
     saveAccounts(accounts);
@@ -135,4 +186,9 @@ export function useAuth() {
     throw new Error("useAuth must be used within an AuthProvider");
   }
   return context;
+}
+
+export function getSalespersonForUser(user: User | null): string | null {
+  if (!user) return null;
+  return user.role === "rep" ? user.name : null;
 }

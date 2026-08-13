@@ -99,7 +99,7 @@ export default function Login() {
           <div className="flex flex-col">
             <span className="text-xl font-bold text-[#1e3a5f]">SalesFlow</span>
             <span className="text-xs font-medium uppercase tracking-wider text-slate-500">
-              Manager CRM
+              Sales CRM
             </span>
           </div>
         </div>
@@ -170,29 +170,58 @@ export default function Login() {
                   </Button>
                 </form>
 
-                <div className="mt-5 rounded-xl bg-slate-50 p-4 border border-slate-100">
-                  <p className="text-xs font-semibold text-slate-700 mb-2">
-                    Dummy account
-                  </p>
-                  <div className="space-y-1 text-xs text-slate-600">
-                    <p>
-                      <span className="font-medium">Email:</span>{" "}
-                      manager@salesflow.io
+                <div className="mt-5 rounded-xl bg-slate-50 p-4 border border-slate-100 space-y-3">
+                  <div>
+                    <p className="text-xs font-semibold text-slate-700 mb-2">
+                      Manager dummy account
                     </p>
-                    <p>
-                      <span className="font-medium">Password:</span>{" "}
-                      password123
-                    </p>
+                    <div className="space-y-1 text-xs text-slate-600">
+                      <p>
+                        <span className="font-medium">Email:</span>{" "}
+                        manager@salesflow.io
+                      </p>
+                      <p>
+                        <span className="font-medium">Password:</span>{" "}
+                        password123
+                      </p>
+                    </div>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      onClick={fillDummyCredentials}
+                      className="mt-2 h-8 text-xs text-[#1e3a5f] hover:bg-[#1e3a5f]/10 px-2"
+                    >
+                      Fill manager credentials
+                    </Button>
                   </div>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    onClick={fillDummyCredentials}
-                    className="mt-2 h-8 text-xs text-[#1e3a5f] hover:bg-[#1e3a5f]/10 px-2"
-                  >
-                    Fill credentials
-                  </Button>
+                  <div className="border-t border-slate-200 pt-3">
+                    <p className="text-xs font-semibold text-slate-700 mb-2">
+                      Sales Rep dummy account
+                    </p>
+                    <div className="space-y-1 text-xs text-slate-600">
+                      <p>
+                        <span className="font-medium">Email:</span>{" "}
+                        alex.rivera@salesflow.io
+                      </p>
+                      <p>
+                        <span className="font-medium">Password:</span>{" "}
+                        password123
+                      </p>
+                    </div>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => {
+                        setSignInEmail("alex.rivera@salesflow.io");
+                        setSignInPassword("password123");
+                      }}
+                      className="mt-2 h-8 text-xs text-[#1e3a5f] hover:bg-[#1e3a5f]/10 px-2"
+                    >
+                      Fill rep credentials
+                    </Button>
+                  </div>
                 </div>
               </TabsContent>
 

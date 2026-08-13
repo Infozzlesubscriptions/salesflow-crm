@@ -37,6 +37,7 @@ import {
 } from "lucide-react";
 import type { CallRecord } from "@/types/call";
 import { formatDateTime, formatDuration } from "@/data/dummyCalls";
+import { useAuth } from "@/contexts/AuthContext";
 import { cn } from "@/lib/utils";
 
 function ScoreRing({ score }: { score: number }) {
@@ -309,6 +310,9 @@ function useCallNotes(callId: string) {
 }
 
 function TranscriptContent({ call }: { call: CallRecord }) {
+  const { user } = useAuth();
+  const isRep = user?.role === "rep";
+
   const lines = call.transcript.split("\n").filter((l) => l.trim());
   const { notes, saveNotes } = useCallNotes(call.id);
   const [draft, setDraft] = useState(notes);
@@ -385,19 +389,26 @@ function TranscriptContent({ call }: { call: CallRecord }) {
           <Textarea
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
-            placeholder="Add coaching notes, follow-up reminders, or context for this call..."
-            className="min-h-[120px] rounded-xl border-slate-200 focus-visible:ring-[#1e3a5f] resize-none"
+            placeholder={
+              isRep
+                ? "No manager notes yet."
+                : "Add coaching notes, follow-up reminders, or context for this call..."
+            }
+            disabled={isRep}
+            className="min-h-[120px] rounded-xl border-slate-200 focus-visible:ring-[#1e3a5f] resize-none disabled:bg-slate-50 disabled:text-slate-600"
           />
-          <div className="flex justify-end">
-            <Button
-              onClick={handleSave}
-              className="bg-[#1e3a5f] hover:bg-[#152a45] text-white rounded-xl"
-              size="sm"
-            >
-              <Save className="h-4 w-4 mr-1.5" />
-              Save Notes
-            </Button>
-          </div>
+          {!isRep && (
+            <div className="flex justify-end">
+              <Button
+                onClick={handleSave}
+                className="bg-[#1e3a5f] hover:bg-[#152a45] text-white rounded-xl"
+                size="sm"
+              >
+                <Save className="h-4 w-4 mr-1.5" />
+                Save Notes
+              </Button>
+            </div>
+          )}
         </CardContent>
       </Card>
     </div>

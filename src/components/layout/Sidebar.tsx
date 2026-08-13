@@ -14,13 +14,10 @@ import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { useAuth } from "@/contexts/AuthContext";
 import { cn } from "@/lib/utils";
 
-const navItems = [
-  { path: "/", label: "Dashboard", icon: BarChart3 },
-  { path: "/calls", label: "Calls", icon: Phone },
-  { path: "/settings", label: "Settings", icon: Settings },
-];
-
 function Logo() {
+  const { user } = useAuth();
+  const subtitle = user?.role === "rep" ? "Sales Rep CRM" : "Manager CRM";
+
   return (
     <div className="flex items-center gap-2.5">
       <div className="h-9 w-9 rounded-xl bg-[#1e3a5f] flex items-center justify-center shadow-sm">
@@ -31,12 +28,18 @@ function Logo() {
           SalesFlow
         </span>
         <span className="text-[10px] font-medium uppercase tracking-wider text-slate-500">
-          Manager CRM
+          {subtitle}
         </span>
       </div>
     </div>
   );
 }
+
+const navItems = [
+  { path: "/", label: "Dashboard", icon: BarChart3 },
+  { path: "/calls", label: "Calls", icon: Phone },
+  { path: "/settings", label: "Settings", icon: Settings },
+];
 
 function UserProfile() {
   const { user, logout } = useAuth();

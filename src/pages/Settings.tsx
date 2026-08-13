@@ -25,6 +25,7 @@ import {
   CONNECTION_SERVICES,
   type ConnectionStatus,
 } from "@/types/connection";
+import { useAuth } from "@/contexts/AuthContext";
 
 function SettingRow({
   icon: Icon,
@@ -54,6 +55,9 @@ function SettingRow({
 }
 
 export default function Settings() {
+  const { user } = useAuth();
+  const isRep = user?.role === "rep";
+
   const [emailAlerts, setEmailAlerts] = useState(true);
   const [lowScoreAlerts, setLowScoreAlerts] = useState(true);
   const [weeklyDigest, setWeeklyDigest] = useState(true);
@@ -117,41 +121,41 @@ export default function Settings() {
         <Card className="border-none shadow-sm rounded-2xl bg-white">
           <CardHeader className="pb-0">
             <CardTitle className="text-base font-semibold text-[#1e3a5f] flex items-center gap-2">
-              <User className="h-4 w-4" />
-              Manager Profile
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="pt-4">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div className="space-y-1.5">
-                <Label className="text-xs font-medium text-slate-600">
-                  Full name
-                </Label>
-                <Input
-                  defaultValue="Jordan Mitchell"
-                  className="rounded-xl border-slate-200 focus-visible:ring-[#1e3a5f]"
-                />
-              </div>
-              <div className="space-y-1.5">
-                <Label className="text-xs font-medium text-slate-600">
-                  Work email
-                </Label>
-                <Input
-                  defaultValue="jordan@salesflow.io"
-                  type="email"
-                  className="rounded-xl border-slate-200 focus-visible:ring-[#1e3a5f]"
-                />
-              </div>
-              <div className="space-y-1.5">
-                <Label className="text-xs font-medium text-slate-600">
-                  Role
-                </Label>
-                <Input
-                  defaultValue="Sales Manager"
-                  disabled
-                  className="rounded-xl border-slate-200 bg-slate-50"
-                />
-              </div>
+                <User className="h-4 w-4" />
+                {isRep ? "Profile" : "Manager Profile"}
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="pt-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="space-y-1.5">
+                  <Label className="text-xs font-medium text-slate-600">
+                    Full name
+                  </Label>
+                  <Input
+                    defaultValue={user?.name || "Jordan Mitchell"}
+                    className="rounded-xl border-slate-200 focus-visible:ring-[#1e3a5f]"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label className="text-xs font-medium text-slate-600">
+                    Work email
+                  </Label>
+                  <Input
+                    defaultValue={user?.email || "jordan@salesflow.io"}
+                    type="email"
+                    className="rounded-xl border-slate-200 focus-visible:ring-[#1e3a5f]"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label className="text-xs font-medium text-slate-600">
+                    Role
+                  </Label>
+                  <Input
+                    defaultValue={isRep ? "Sales Rep" : "Sales Manager"}
+                    disabled
+                    className="rounded-xl border-slate-200 bg-slate-50"
+                  />
+                </div>
               <div className="space-y-1.5">
                 <Label className="text-xs font-medium text-slate-600">
                   Team
@@ -230,37 +234,39 @@ export default function Settings() {
           </CardContent>
         </Card>
 
-        <div>
-          <div className="flex items-center gap-2 mb-4">
-            <Link2 className="h-5 w-5 text-[#1e3a5f]" />
-            <h2 className="text-lg font-bold text-[#1e3a5f]">Connections</h2>
-          </div>
+        {!isRep && (
+          <div>
+            <div className="flex items-center gap-2 mb-4">
+              <Link2 className="h-5 w-5 text-[#1e3a5f]" />
+              <h2 className="text-lg font-bold text-[#1e3a5f]">Connections</h2>
+            </div>
 
-          {connectionsLoading ? (
-            <div className="flex items-center justify-center py-10 rounded-2xl bg-white shadow-sm">
-              <Loader2 className="h-6 w-6 animate-spin text-[#1e3a5f]" />
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 gap-4">
-              {CONNECTION_SERVICES.map((config) => {
-                const status =
-                  connections.find((c) => c.service === config.id) || {
-                    service: config.id,
-                    connected: false,
-                    lastConnectedAt: null,
-                  };
-                return (
-                  <ConnectionCard
-                    key={config.id}
-                    config={config}
-                    status={status}
-                    onStatusChange={handleConnectionChange}
-                  />
-                );
-              })}
-            </div>
-          )}
-        </div>
+            {connectionsLoading ? (
+              <div className="flex items-center justify-center py-10 rounded-2xl bg-white shadow-sm">
+                <Loader2 className="h-6 w-6 animate-spin text-[#1e3a5f]" />
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 gap-4">
+                {CONNECTION_SERVICES.map((config) => {
+                  const status =
+                    connections.find((c) => c.service === config.id) || {
+                      service: config.id,
+                      connected: false,
+                      lastConnectedAt: null,
+                    };
+                  return (
+                    <ConnectionCard
+                      key={config.id}
+                      config={config}
+                      status={status}
+                      onStatusChange={handleConnectionChange}
+                    />
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        )}
 
         <Card className="border-none shadow-sm rounded-2xl bg-white">
           <CardHeader className="pb-0">
