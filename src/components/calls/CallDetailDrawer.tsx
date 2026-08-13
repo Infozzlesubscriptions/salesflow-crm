@@ -1,0 +1,424 @@
+import {
+  Sheet,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+  SheetTrigger,
+} from "@/components/ui/sheet";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { Badge } from "@/components/ui/badge";
+import { Progress } from "@/components/ui/progress";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import {
+  Phone,
+  Clock,
+  User,
+  Building2,
+  TrendingUp,
+  AlertTriangle,
+  CheckCircle2,
+  XCircle,
+  HelpCircle,
+  MessageSquareWarning,
+  Lightbulb,
+  Target,
+  Dumbbell,
+  CalendarArrowUp,
+  ShieldCheck,
+  FileText,
+  Bot,
+} from "lucide-react";
+import type { CallRecord } from "@/types/call";
+import { formatDateTime, formatDuration } from "@/data/dummyCalls";
+import { cn } from "@/lib/utils";
+
+function ScoreRing({ score }: { score: number }) {
+  const color =
+    score >= 80 ? "text-emerald-600" : score >= 60 ? "text-amber-500" : "text-rose-600";
+  return (
+    <div className="relative h-20 w-20">
+      <svg className="h-full w-full -rotate-90" viewBox="0 0 36 36">
+        <path
+          className="text-slate-100"
+          d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="3"
+        />
+        <path
+          className={color}
+          strokeDasharray={`${score}, 100`}
+          d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="3"
+          strokeLinecap="round"
+        />
+      </svg>
+      <div className="absolute inset-0 flex items-center justify-center">
+        <span className={cn("text-lg font-bold", color)}>{score}</span>
+      </div>
+    </div>
+  );
+}
+
+function Section({
+  title,
+  icon: Icon,
+  children,
+  variant = "default",
+}: {
+  title: string;
+  icon: React.ElementType;
+  children: React.ReactNode;
+  variant?: "default" | "warning" | "success" | "danger";
+}) {
+  const headerColors = {
+    default: "text-[#1e3a5f]",
+    warning: "text-amber-600",
+    success: "text-emerald-600",
+    danger: "text-rose-600",
+  };
+
+  return (
+    <Card className="border-none shadow-sm rounded-2xl bg-white">
+      <CardHeader className="pb-3">
+        <CardTitle
+          className={cn(
+            "text-sm font-semibold flex items-center gap-2",
+            headerColors[variant]
+          )}
+        >
+          <Icon className="h-4 w-4" />
+          {title}
+        </CardTitle>
+      </CardHeader>
+      <CardContent className="pt-0">{children}</CardContent>
+    </Card>
+  );
+}
+
+function List({ items }: { items: string[] }) {
+  return (
+    <ul className="space-y-2">
+      {items.map((item, i) => (
+        <li
+          key={i}
+          className="flex items-start gap-2 text-sm text-slate-700 leading-relaxed"
+        >
+          <span className="mt-1.5 h-1.5 w-1.5 rounded-full bg-[#1e3a5f] shrink-0" />
+          {item}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function MetaBadge({
+  label,
+  value,
+  valueColor,
+}: {
+  label: string;
+  value: string;
+  valueColor?: string;
+}) {
+  return (
+    <div className="flex flex-col gap-1">
+      <span className="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">
+        {label}
+      </span>
+      <span
+        className={cn(
+          "text-sm font-semibold",
+          valueColor || "text-slate-900"
+        )}
+      >
+        {value}
+      </span>
+    </div>
+  );
+}
+
+export function CallDetailDrawer({
+  call,
+  children,
+}: {
+  call: CallRecord;
+  children: React.ReactNode;
+}) {
+  const sentimentColor = {
+    Positive: "bg-emerald-100 text-emerald-700",
+    Neutral: "bg-slate-100 text-slate-700",
+    Mixed: "bg-amber-100 text-amber-700",
+    Negative: "bg-rose-100 text-rose-700",
+  }[call.analysis.sentiment];
+
+  const intentColor = {
+    High: "bg-emerald-100 text-emerald-700",
+    Medium: "bg-amber-100 text-amber-700",
+    Low: "bg-rose-100 text-rose-700",
+  }[call.analysis.buyerIntent];
+
+  const riskColor = {
+    Low: "bg-emerald-100 text-emerald-700",
+    Medium: "bg-amber-100 text-amber-700",
+    High: "bg-rose-100 text-rose-700",
+    Critical: "bg-red-100 text-red-700",
+  }[call.analysis.dealRisk];
+
+  return (
+    <Sheet>
+      <SheetTrigger asChild>{children}</SheetTrigger>
+      <SheetContent
+        side="right"
+        className="w-full sm:max-w-3xl p-0 bg-slate-50 border-l-slate-200 flex flex-col"
+      >
+        <SheetHeader className="border-b bg-white px-6 py-5 space-y-0 text-left">
+          <div className="flex items-start justify-between gap-4">
+            <div className="space-y-1">
+              <SheetTitle className="text-lg font-bold text-[#1e3a5f]">
+                {call.client}
+              </SheetTitle>
+              <p className="text-sm text-slate-500 flex items-center gap-2 flex-wrap">
+                <Building2 className="h-3.5 w-3.5" />
+                {call.company}
+                <span className="text-slate-300">•</span>
+                <Phone className="h-3.5 w-3.5" />
+                {call.direction}
+                <span className="text-slate-300">•</span>
+                <Clock className="h-3.5 w-3.5" />
+                {formatDuration(call.durationSeconds)}
+              </p>
+            </div>
+            <ScoreRing score={call.analysis.overallScore} />
+          </div>
+
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mt-5">
+            <MetaBadge label="Salesperson" value={call.salesperson} />
+            <MetaBadge label="Date & Time" value={formatDateTime(call.dateTime)} />
+            <MetaBadge label="Outcome" value={call.outcome} />
+            <MetaBadge label="Stage" value={call.stage} />
+          </div>
+
+          <div className="flex flex-wrap gap-2 mt-4">
+            <Badge variant="secondary" className={cn("font-medium", sentimentColor)}>
+              Sentiment: {call.analysis.sentiment}
+            </Badge>
+            <Badge variant="secondary" className={cn("font-medium", intentColor)}>
+              Buyer Intent: {call.analysis.buyerIntent}
+            </Badge>
+            <Badge variant="secondary" className={cn("font-medium", riskColor)}>
+              Deal Risk: {call.analysis.dealRisk}
+            </Badge>
+            <Badge
+              variant="secondary"
+              className="font-medium bg-[#1e3a5f]/10 text-[#1e3a5f]"
+            >
+              Confidence: {call.analysis.analysisConfidence}%
+            </Badge>
+          </div>
+        </SheetHeader>
+
+        <Tabs defaultValue="split" className="flex-1 flex flex-col min-h-0">
+          <div className="bg-white border-b px-6">
+            <TabsList className="bg-transparent p-0 h-12 w-full justify-start gap-6">
+              <TabsTrigger
+                value="analysis"
+                className="data-[state=active]:bg-transparent data-[state=active]:shadow-none data-[state=active]:text-[#1e3a5f] data-[state=active]:border-b-2 data-[state=active]:border-[#1e3a5f] rounded-none px-0 text-sm font-medium text-slate-500"
+              >
+                <Bot className="h-4 w-4 mr-1.5" />
+                AI Analysis
+              </TabsTrigger>
+              <TabsTrigger
+                value="transcript"
+                className="data-[state=active]:bg-transparent data-[state=active]:shadow-none data-[state=active]:text-[#1e3a5f] data-[state=active]:border-b-2 data-[state=active]:border-[#1e3a5f] rounded-none px-0 text-sm font-medium text-slate-500"
+              >
+                <FileText className="h-4 w-4 mr-1.5" />
+                Transcript
+              </TabsTrigger>
+              <TabsTrigger
+                value="split"
+                className="data-[state=active]:bg-transparent data-[state=active]:shadow-none data-[state=active]:text-[#1e3a5f] data-[state=active]:border-b-2 data-[state=active]:border-[#1e3a5f] rounded-none px-0 text-sm font-medium text-slate-500"
+              >
+                <TrendingUp className="h-4 w-4 mr-1.5" />
+                Side-by-Side
+              </TabsTrigger>
+            </TabsList>
+          </div>
+
+          <TabsContent value="analysis" className="flex-1 min-h-0 m-0">
+            <ScrollArea className="h-[calc(100vh-280px)] px-6 py-5">
+              <AnalysisContent call={call} />
+            </ScrollArea>
+          </TabsContent>
+
+          <TabsContent value="transcript" className="flex-1 min-h-0 m-0">
+            <ScrollArea className="h-[calc(100vh-280px)] px-6 py-5">
+              <TranscriptContent call={call} />
+            </ScrollArea>
+          </TabsContent>
+
+          <TabsContent value="split" className="flex-1 min-h-0 m-0">
+            <ScrollArea className="h-[calc(100vh-280px)] px-6 py-5">
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+                <TranscriptContent call={call} />
+                <AnalysisContent call={call} />
+              </div>
+            </ScrollArea>
+          </TabsContent>
+        </Tabs>
+      </SheetContent>
+    </Sheet>
+  );
+}
+
+function TranscriptContent({ call }: { call: CallRecord }) {
+  const lines = call.transcript.split("\n").filter((l) => l.trim());
+
+  return (
+    <Card className="border-none shadow-sm rounded-2xl bg-white">
+      <CardHeader className="pb-3">
+        <CardTitle className="text-sm font-semibold text-[#1e3a5f] flex items-center gap-2">
+          <FileText className="h-4 w-4" />
+          Full Transcript
+        </CardTitle>
+      </CardHeader>
+      <CardContent className="pt-0">
+        {call.analysis.transcriptWarning && (
+          <div className="mb-4 flex items-start gap-2 rounded-lg bg-amber-50 p-3 text-amber-800">
+            <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
+            <p className="text-xs font-medium">
+              {call.analysis.transcriptWarning}
+            </p>
+          </div>
+        )}
+        <div className="space-y-3">
+          {lines.map((line, i) => {
+            const match = line.match(/^([^:]+):\s*(.*)$/);
+            const isRep = match ? match[1].trim().toLowerCase() === "rep" : false;
+            const speaker = isRep ? call.salesperson : match ? match[1].trim() : call.client;
+            const text = match ? match[2].trim() : line;
+
+            return (
+              <div key={i} className="flex gap-3">
+                <div
+                  className={cn(
+                    "h-7 w-7 rounded-full shrink-0 flex items-center justify-center text-[10px] font-bold",
+                    isRep
+                      ? "bg-[#1e3a5f] text-white"
+                      : "bg-slate-200 text-slate-700"
+                  )}
+                >
+                  {speaker.split(" ")[0][0]}
+                </div>
+                <div className="flex-1">
+                  <p className="text-xs font-semibold text-slate-900 mb-0.5">
+                    {speaker}
+                  </p>
+                  <p className="text-sm text-slate-700 leading-relaxed">
+                    {text}
+                  </p>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
+
+function AnalysisContent({ call }: { call: CallRecord }) {
+  return (
+    <div className="space-y-5">
+      <Section title="Category Scores" icon={Target}>
+        <div className="space-y-3">
+          {call.analysis.categoryScores.map((cat) => (
+            <div key={cat.name}>
+              <div className="flex items-center justify-between mb-1.5">
+                <span className="text-xs font-medium text-slate-600">
+                  {cat.name}
+                </span>
+                <span className="text-xs font-bold text-slate-900">
+                  {cat.score}/5
+                </span>
+              </div>
+              <Progress
+                value={(cat.score / 5) * 100}
+                className="h-2 bg-slate-100"
+              />
+            </div>
+          ))}
+        </div>
+      </Section>
+
+      <div className="grid grid-cols-1 gap-5">
+        <Section title="Strengths" icon={CheckCircle2} variant="success">
+          <List items={call.analysis.strengths} />
+        </Section>
+        <Section title="Weaknesses" icon={XCircle} variant="danger">
+          <List items={call.analysis.weaknesses} />
+        </Section>
+      </div>
+
+      <div className="grid grid-cols-1 gap-5">
+        <Section title="Missed Discovery Questions" icon={HelpCircle} variant="warning">
+          <List items={call.analysis.missedDiscoveryQuestions} />
+        </Section>
+        <Section
+          title="Missed Objection Opportunities"
+          icon={MessageSquareWarning}
+          variant="warning"
+        >
+          <List items={call.analysis.missedObjectionOpportunities} />
+        </Section>
+      </div>
+
+      <Section title="What to Improve" icon={Lightbulb}>
+        <p className="text-sm text-slate-700 leading-relaxed">
+          {call.analysis.whatToImprove}
+        </p>
+      </Section>
+
+      <Section title="What to Say Instead" icon={MessageSquareWarning}>
+        <p className="text-sm text-slate-700 leading-relaxed">
+          {call.analysis.whatToSayInstead}
+        </p>
+      </Section>
+
+      <Section title="Recommended Coaching Action" icon={User}>
+        <p className="text-sm text-slate-700 leading-relaxed">
+          {call.analysis.recommendedCoachingAction}
+        </p>
+      </Section>
+
+      <Section title="Practice Exercise" icon={Dumbbell}>
+        <p className="text-sm text-slate-700 leading-relaxed">
+          {call.analysis.practiceExercise}
+        </p>
+      </Section>
+
+      <Section title="What To Do On Next Call" icon={CalendarArrowUp}>
+        <p className="text-sm text-slate-700 leading-relaxed">
+          {call.analysis.whatToDoOnNextCall}
+        </p>
+      </Section>
+
+      <Section title="Missing Next Step" icon={AlertTriangle} variant="warning">
+        <p className="text-sm text-slate-700 leading-relaxed">
+          {call.analysis.missingNextStep}
+        </p>
+      </Section>
+
+      <div className="flex items-center gap-2 rounded-xl bg-[#1e3a5f]/5 p-4">
+        <ShieldCheck className="h-5 w-5 text-[#1e3a5f]" />
+        <p className="text-xs text-[#1e3a5f] font-medium">
+          Analysis Confidence: {call.analysis.analysisConfidence}%
+        </p>
+      </div>
+    </div>
+  );
+}
