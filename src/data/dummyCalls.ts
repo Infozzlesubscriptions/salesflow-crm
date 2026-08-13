@@ -30,22 +30,37 @@ const companies = [
 ];
 
 const clients = [
-  "Sarah Jenkins",
-  "David Okafor",
-  "Priya Menon",
-  "Liam Hartley",
-  "Emma Larsson",
-  "Noah Zimmerman",
-  "Olivia Santos",
-  "Ethan Walsh",
-  "Ava Moreau",
-  "Lucas Brennan",
-  "Mia Kowalski",
-  "Ben Carter",
-  "Sophia Yamamoto",
-  "Daniel Reeves",
-  "Isabella Romano",
+  { name: "Sarah Jenkins", country: "US", region: "North America", emailDomain: "nimbuscloud.com" },
+  { name: "David Okafor", country: "UK", region: "EMEA", emailDomain: "apexventures.co.uk" },
+  { name: "Priya Menon", country: "IN", region: "APAC", emailDomain: "bloomhealth.in" },
+  { name: "Liam Hartley", country: "US", region: "North America", emailDomain: "cartwrightlogistics.com" },
+  { name: "Emma Larsson", country: "SE", region: "EMEA", emailDomain: "driftwave.se" },
+  { name: "Noah Zimmerman", country: "DE", region: "EMEA", emailDomain: "everestpay.de" },
+  { name: "Olivia Santos", country: "BR", region: "LATAM", emailDomain: "finchsec.com.br" },
+  { name: "Ethan Walsh", country: "US", region: "North America", emailDomain: "grovehr.io" },
+  { name: "Ava Moreau", country: "FR", region: "EMEA", emailDomain: "helixrobotics.fr" },
+  { name: "Lucas Brennan", country: "IE", region: "EMEA", emailDomain: "inkwellmedia.ie" },
+  { name: "Mia Kowalski", country: "PL", region: "EMEA", emailDomain: "junoenergy.pl" },
+  { name: "Ben Carter", country: "US", region: "North America", emailDomain: "kineticlabs.com" },
+  { name: "Sophia Yamamoto", country: "JP", region: "APAC", emailDomain: "lumenins.jp" },
+  { name: "Daniel Reeves", country: "CA", region: "North America", emailDomain: "mosaicretail.ca" },
+  { name: "Isabella Romano", country: "IT", region: "EMEA", emailDomain: "northpointedu.it" },
 ];
+
+const countryDialCode: Record<string, string> = {
+  US: "+1",
+  UK: "+44",
+  IN: "+91",
+  SE: "+46",
+  DE: "+49",
+  BR: "+55",
+  FR: "+33",
+  IE: "+353",
+  PL: "+48",
+  JP: "+81",
+  CA: "+1",
+  IT: "+39",
+};
 
 const deals = [
   "Enterprise SaaS Expansion",
@@ -58,6 +73,19 @@ const deals = [
   "Security Audit Bundle",
   "Global Deployment License",
   "Startup Growth Plan",
+];
+
+const callNoteTemplates = [
+  "Discussed implementation timeline. Client requested case study from similar region.",
+  "Follow up required with pricing for a phased rollout.",
+  "Decision-maker not on call; need to loop in CFO before next meeting.",
+  "Pilot terms agreed in principle. Send mutual action plan.",
+  "Pricing objection surfaced. Prepare ROI one-pager.",
+  "Legal review pending. Schedule check-in mid-week.",
+  "Customer experiencing low adoption. Book training session.",
+  "Competitor mentioned; share battlecard and reference call.",
+  "Budget pushed to next quarter. Offer a low-risk paid pilot.",
+  "Demo went well. Confirm attendees for next technical deep-dive.",
 ];
 
 const transcripts = [
@@ -303,6 +331,30 @@ function pick<T>(arr: T[]): T {
   return arr[randomInt(0, arr.length - 1)];
 }
 
+function formatPhone(country: string) {
+  const dial = countryDialCode[country] || "+1";
+  const local =
+    country === "US" || country === "CA"
+      ? `${randomInt(200, 989)}-${randomInt(100, 999)}-${randomInt(1000, 9999)}`
+      : country === "UK"
+        ? `7${randomInt(100, 999)} ${randomInt(100, 999)} ${randomInt(100, 999)}`
+        : country === "IN"
+          ? `${randomInt(6, 9)}${randomInt(1000, 9999)} ${randomInt(1000, 9999)}`
+          : `${randomInt(100, 999)} ${randomInt(100, 999)} ${randomInt(100, 999)}`;
+  return `${dial} ${local}`;
+}
+
+function slugify(name: string) {
+  return name
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, ".")
+    .replace(/^\.|\.$/g, "");
+}
+
+function generateRecordingUrl(index: number) {
+  return `https://salesflow.zoom.us/rec/share/call-${index.toString().padStart(5, "0")}-${Math.random().toString(36).slice(2, 10)}`;
+}
+
 function generateCalls(count: number): CallRecord[] {
   const calls: CallRecord[] = [];
   const now = new Date();
@@ -314,7 +366,7 @@ function generateCalls(count: number): CallRecord[] {
     date.setHours(randomInt(8, 18), [0, 15, 30, 45][randomInt(0, 3)], 0, 0);
 
     const salesperson = salespeople[i % salespeople.length];
-    const client = pick(clients);
+    const clientInfo = pick(clients);
     const company = pick(companies);
     const transcript = pick(transcripts);
     const deal = pick(deals);
@@ -382,11 +434,13 @@ function generateCalls(count: number): CallRecord[] {
 
     const analysisConfidence = randomInt(82, 99);
 
+    const recordNumber = i + 1001;
+
     calls.push({
       id: `call-${i + 1}`,
       dateTime: date.toISOString(),
       salesperson,
-      client,
+      client: clientInfo.name,
       company,
       direction,
       status,
@@ -416,6 +470,12 @@ function generateCalls(count: number): CallRecord[] {
         analysisConfidence,
         transcriptWarning: analysisBase.transcriptWarning,
       },
+      phoneNumber: formatPhone(clientInfo.country),
+      email: `${slugify(clientInfo.name)}@${clientInfo.emailDomain}`,
+      countryRegion: `${clientInfo.country} - ${clientInfo.region}`,
+      recordId: `HS-2025-${recordNumber.toString().padStart(6, "0")}`,
+      recordingUrl: generateRecordingUrl(recordNumber),
+      callNotes: pick(callNoteTemplates),
     });
   }
 

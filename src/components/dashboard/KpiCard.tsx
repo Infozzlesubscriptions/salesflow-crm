@@ -7,21 +7,34 @@ export interface KpiTrend {
   up: boolean;
 }
 
+export interface KpiCardProps {
+  title: string;
+  value: string;
+  subtitle: string;
+  icon: React.ElementType;
+  trend?: KpiTrend;
+  onClick?: () => void;
+  className?: string;
+}
+
 export function KpiCard({
   title,
   value,
   subtitle,
   icon: Icon,
   trend,
-}: {
-  title: string;
-  value: string;
-  subtitle: string;
-  icon: React.ElementType;
-  trend?: KpiTrend;
-}) {
+  onClick,
+  className,
+}: KpiCardProps) {
   return (
-    <Card className="border-none shadow-sm rounded-2xl bg-white">
+    <Card
+      onClick={onClick}
+      className={cn(
+        "border-none shadow-sm rounded-2xl bg-white transition-all",
+        onClick &&
+          "cursor-pointer hover:shadow-md hover:-translate-y-0.5 active:translate-y-0"
+      )}
+    >
       <CardContent className="p-5">
         <div className="flex items-start justify-between">
           <div className="space-y-3">

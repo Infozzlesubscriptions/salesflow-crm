@@ -67,4 +67,11 @@ export interface CallRecord {
   aiScore: number;
   transcript: string;
   analysis: AiAnalysis;
+  // HubSpot-ready contact fields
+  phoneNumber: string;
+  email: string;
+  countryRegion: string;
+  recordId: string;
+  recordingUrl: string;
+  callNotes: string;
 }

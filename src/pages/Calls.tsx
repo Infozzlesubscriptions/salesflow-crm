@@ -7,6 +7,7 @@ import {
   ChevronLeft,
   ChevronRight,
   X,
+  Download,
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -18,7 +19,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { DatePicker } from "@/components/ui/DatePicker";
 import {
   Table,
   TableBody,
@@ -31,6 +31,8 @@ import { AppShell } from "@/components/layout/AppShell";
 import { CallDetailDrawer } from "@/components/calls/CallDetailDrawer";
 import { StatusBadge, OutcomeBadge, ScoreBadge } from "@/components/calls/CallBadges";
 import RepCallsView from "@/components/calls/RepCallsView";
+import { DateFilter, getDateRange } from "@/components/ui/DateFilter";
+import { exportCallsToCsv } from "@/lib/exportCalls";
 import {
   dummyCalls,
   salespersons,
@@ -38,6 +40,7 @@ import {
   formatDateTime,
 } from "@/data/dummyCalls";
 import { useAuth } from "@/contexts/AuthContext";
+import type { DateFilterValue } from "@/components/ui/DateFilter";
 
 const outcomes = Array.from(new Set(dummyCalls.map((c) => c.outcome))).sort();
 const statuses = Array.from(new Set(dummyCalls.map((c) => c.status))).sort();
@@ -63,11 +66,17 @@ function ManagerCalls() {
   const [outcome, setOutcome] = useState<string>("all");
   const [status, setStatus] = useState<string>("all");
   const [direction, setDirection] = useState<string>("all");
-  const [dateFrom, setDateFrom] = useState<Date | undefined>(undefined);
-  const [dateTo, setDateTo] = useState<Date | undefined>(undefined);
+  const [dateFilter, setDateFilter] = useState<DateFilterValue>({
+    preset: "last60",
+  });
 
   const [page, setPage] = useState(1);
   const pageSize = 10;
+
+  const { start: dateFrom, end: dateTo } = useMemo(
+    () => getDateRange(dateFilter),
+    [dateFilter]
+  );
 
   const filtered = useMemo(() => {
     const q = search.toLowerCase();
@@ -75,7 +84,8 @@ function ManagerCalls() {
       const callDate = new Date(call.dateTime);
       const matchesSearch =
         call.client.toLowerCase().includes(q) ||
-        call.salesperson.toLowerCase().includes(q);
+        call.salesperson.toLowerCase().includes(q) ||
+        call.company.toLowerCase().includes(q);
       const matchesSalesperson =
         salesperson === "all" || call.salesperson === salesperson;
       const matchesOutcome = outcome === "all" || call.outcome === outcome;
@@ -113,8 +123,7 @@ function ManagerCalls() {
     outcome !== "all" ||
     status !== "all" ||
     direction !== "all" ||
-    dateFrom ||
-    dateTo;
+    dateFilter.preset !== "last60";
 
   const clearFilters = () => {
     setSearch("");
@@ -122,8 +131,7 @@ function ManagerCalls() {
     setOutcome("all");
     setStatus("all");
     setDirection("all");
-    setDateFrom(undefined);
-    setDateTo(undefined);
+    setDateFilter({ preset: "last60" });
     setPage(1);
   };
 
@@ -151,6 +159,15 @@ function ManagerCalls() {
                 Clear filters
               </Button>
             )}
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => exportCallsToCsv(filtered)}
+              className="rounded-lg border-[#1e3a5f] text-[#1e3a5f] hover:bg-[#1e3a5f]/5"
+            >
+              <Download className="h-3.5 w-3.5 mr-1.5" />
+              Export
+            </Button>
             <div className="text-sm text-slate-500">
               {filtered.length} result{filtered.length !== 1 ? "s" : ""}
             </div>
@@ -164,7 +181,8 @@ function ManagerCalls() {
               Filters
             </CardTitle>
           </CardHeader>
-          <CardContent className="pt-0">
+          <CardContent className="pt-0 space-y-4">
+            <DateFilter value={dateFilter} onChange={(v) => { setDateFilter(v); setPage(1); }} />
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
               <div className="relative">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
@@ -254,22 +272,6 @@ function ManagerCalls() {
                   ))}
                 </SelectContent>
               </Select>
-              <DatePicker
-                date={dateFrom}
-                onSelect={(d) => {
-                  setDateFrom(d);
-                  setPage(1);
-                }}
-                placeholder="From date"
-              />
-              <DatePicker
-                date={dateTo}
-                onSelect={(d) => {
-                  setDateTo(d);
-                  setPage(1);
-                }}
-                placeholder="To date"
-              />
             </div>
           </CardContent>
         </Card>

@@ -114,7 +114,7 @@ export default function Settings() {
             Settings
           </h1>
           <p className="text-sm md:text-base text-slate-500 mt-1">
-            Manage your CRM preferences and team configuration.
+            Manage your CRM preferences and account configuration.
           </p>
         </div>
 
@@ -156,18 +156,9 @@ export default function Settings() {
                     className="rounded-xl border-slate-200 bg-slate-50"
                   />
                 </div>
-              <div className="space-y-1.5">
-                <Label className="text-xs font-medium text-slate-600">
-                  Team
-                </Label>
-                <Input
-                  defaultValue="North America Enterprise"
-                  className="rounded-xl border-slate-200 focus-visible:ring-[#1e3a5f]"
-                />
               </div>
-            </div>
-          </CardContent>
-        </Card>
+            </CardContent>
+          </Card>
 
         <Card className="border-none shadow-sm rounded-2xl bg-white">
           <CardHeader className="pb-0">

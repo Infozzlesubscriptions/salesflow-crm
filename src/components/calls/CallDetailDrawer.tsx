@@ -18,7 +18,6 @@ import {
   Phone,
   Clock,
   User,
-  Building2,
   TrendingUp,
   AlertTriangle,
   CheckCircle2,
@@ -34,6 +33,12 @@ import {
   Bot,
   StickyNote,
   Save,
+  Mail,
+  Globe,
+  Hash,
+  Video,
+  NotebookText,
+  Building2,
 } from "lucide-react";
 import type { CallRecord } from "@/types/call";
 import { formatDateTime, formatDuration } from "@/data/dummyCalls";
@@ -148,6 +153,49 @@ function MetaBadge({
   );
 }
 
+function ContactField({
+  icon: Icon,
+  label,
+  value,
+  href,
+}: {
+  icon: React.ElementType;
+  label: string;
+  value: string;
+  href?: string;
+}) {
+  const content = (
+    <div className="flex items-start gap-2">
+      <div className="h-7 w-7 rounded-lg bg-[#1e3a5f]/10 flex items-center justify-center shrink-0">
+        <Icon className="h-3.5 w-3.5 text-[#1e3a5f]" />
+      </div>
+      <div className="min-w-0">
+        <p className="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">
+          {label}
+        </p>
+        <p className="text-sm font-medium text-slate-900 truncate" title={value}>
+          {value}
+        </p>
+      </div>
+    </div>
+  );
+
+  if (href) {
+    return (
+      <a
+        href={href}
+        target="_blank"
+        rel="noreferrer"
+        className="group block rounded-xl hover:bg-slate-50 p-2 -m-2 transition-colors"
+      >
+        {content}
+      </a>
+    );
+  }
+
+  return <div className="p-2 -m-2">{content}</div>;
+}
+
 export function CallDetailDrawer({
   call,
   children,
@@ -184,14 +232,11 @@ export function CallDetailDrawer({
       >
         <SheetHeader className="border-b bg-white px-6 py-5 space-y-0 text-left">
           <div className="flex items-start justify-between gap-4">
-            <div className="space-y-1">
-              <SheetTitle className="text-lg font-bold text-[#1e3a5f]">
+            <div className="space-y-1 min-w-0">
+              <SheetTitle className="text-lg font-bold text-[#1e3a5f] truncate">
                 {call.client}
               </SheetTitle>
               <p className="text-sm text-slate-500 flex items-center gap-2 flex-wrap">
-                <Building2 className="h-3.5 w-3.5" />
-                {call.company}
-                <span className="text-slate-300">•</span>
                 <Phone className="h-3.5 w-3.5" />
                 {call.direction}
                 <span className="text-slate-300">•</span>
@@ -225,6 +270,41 @@ export function CallDetailDrawer({
             >
               Confidence: {call.analysis.analysisConfidence}%
             </Badge>
+          </div>
+
+          <div className="mt-5 pt-5 border-t border-slate-100 grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <ContactField
+              icon={Building2}
+              label="Company"
+              value={call.company}
+            />
+            <ContactField
+              icon={Hash}
+              label="Record ID"
+              value={call.recordId}
+            />
+            <ContactField
+              icon={Mail}
+              label="Email"
+              value={call.email}
+              href={`mailto:${call.email}`}
+            />
+            <ContactField
+              icon={Phone}
+              label="Phone"
+              value={call.phoneNumber}
+            />
+            <ContactField
+              icon={Globe}
+              label="Country / Region"
+              value={call.countryRegion}
+            />
+            <ContactField
+              icon={Video}
+              label="Recording"
+              value={call.recordingUrl}
+              href={call.recordingUrl}
+            />
           </div>
         </SheetHeader>
 
@@ -281,14 +361,14 @@ export function CallDetailDrawer({
   );
 }
 
-const NOTES_KEY = "salesflow_call_notes";
+const MANAGER_NOTES_KEY = "salesflow_call_notes";
 
-function useCallNotes(callId: string) {
+function useManagerNotes(callId: string) {
   const [notes, setNotes] = useState<string>("");
 
   useEffect(() => {
     try {
-      const all = JSON.parse(localStorage.getItem(NOTES_KEY) || "{}");
+      const all = JSON.parse(localStorage.getItem(MANAGER_NOTES_KEY) || "{}");
       setNotes(all[callId] || "");
     } catch {
       setNotes("");
@@ -297,9 +377,9 @@ function useCallNotes(callId: string) {
 
   const saveNotes = (value: string) => {
     try {
-      const all = JSON.parse(localStorage.getItem(NOTES_KEY) || "{}");
+      const all = JSON.parse(localStorage.getItem(MANAGER_NOTES_KEY) || "{}");
       all[callId] = value;
-      localStorage.setItem(NOTES_KEY, JSON.stringify(all));
+      localStorage.setItem(MANAGER_NOTES_KEY, JSON.stringify(all));
       setNotes(value);
     } catch {
       setNotes(value);
@@ -314,12 +394,12 @@ function TranscriptContent({ call }: { call: CallRecord }) {
   const isRep = user?.role === "rep";
 
   const lines = call.transcript.split("\n").filter((l) => l.trim());
-  const { notes, saveNotes } = useCallNotes(call.id);
-  const [draft, setDraft] = useState(notes);
+  const { notes: managerNotes, saveNotes } = useManagerNotes(call.id);
+  const [draft, setDraft] = useState(managerNotes);
 
   useEffect(() => {
-    setDraft(notes);
-  }, [notes, call.id]);
+    setDraft(managerNotes);
+  }, [managerNotes, call.id]);
 
   const handleSave = () => {
     saveNotes(draft);
@@ -328,6 +408,20 @@ function TranscriptContent({ call }: { call: CallRecord }) {
 
   return (
     <div className="space-y-5">
+      <Card className="border-none shadow-sm rounded-2xl bg-white">
+        <CardHeader className="pb-3">
+          <CardTitle className="text-sm font-semibold text-[#1e3a5f] flex items-center gap-2">
+            <NotebookText className="h-4 w-4" />
+            Call Notes
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="pt-0">
+          <p className="text-sm text-slate-700 leading-relaxed whitespace-pre-line">
+            {call.callNotes || "No call notes recorded."}
+          </p>
+        </CardContent>
+      </Card>
+
       <Card className="border-none shadow-sm rounded-2xl bg-white">
         <CardHeader className="pb-3">
           <CardTitle className="text-sm font-semibold text-[#1e3a5f] flex items-center gap-2">
@@ -347,8 +441,8 @@ function TranscriptContent({ call }: { call: CallRecord }) {
           <div className="space-y-3">
             {lines.map((line, i) => {
               const match = line.match(/^([^:]+):\s*(.*)$/);
-              const isRep = match ? match[1].trim().toLowerCase() === "rep" : false;
-              const speaker = isRep ? call.salesperson : match ? match[1].trim() : call.client;
+              const isRepLine = match ? match[1].trim().toLowerCase() === "rep" : false;
+              const speaker = isRepLine ? call.salesperson : match ? match[1].trim() : call.client;
               const text = match ? match[2].trim() : line;
 
               return (
@@ -356,7 +450,7 @@ function TranscriptContent({ call }: { call: CallRecord }) {
                   <div
                     className={cn(
                       "h-7 w-7 rounded-full shrink-0 flex items-center justify-center text-[10px] font-bold",
-                      isRep
+                      isRepLine
                         ? "bg-[#1e3a5f] text-white"
                         : "bg-slate-200 text-slate-700"
                     )}
