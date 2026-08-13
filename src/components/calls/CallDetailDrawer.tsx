@@ -39,6 +39,7 @@ import {
   Video,
   NotebookText,
 } from "lucide-react";
+import { useCallNotes, useManagerNotes } from "@/hooks/useCallNotes";
 import type { CallRecord } from "@/types/call";
 import { formatDateTime, formatDuration } from "@/data/dummyCalls";
 import { useAuth } from "@/contexts/AuthContext";
@@ -355,32 +356,59 @@ export function CallDetailDrawer({
   );
 }
 
-const MANAGER_NOTES_KEY = "salesflow_call_notes";
-
-function useManagerNotes(callId: string) {
-  const [notes, setNotes] = useState<string>("");
-
-  useEffect(() => {
-    try {
-      const all = JSON.parse(localStorage.getItem(MANAGER_NOTES_KEY) || "{}");
-      setNotes(all[callId] || "");
-    } catch {
-      setNotes("");
-    }
-  }, [callId]);
-
-  const saveNotes = (value: string) => {
-    try {
-      const all = JSON.parse(localStorage.getItem(MANAGER_NOTES_KEY) || "{}");
-      all[callId] = value;
-      localStorage.setItem(MANAGER_NOTES_KEY, JSON.stringify(all));
-      setNotes(value);
-    } catch {
-      setNotes(value);
-    }
-  };
-
-  return { notes, saveNotes };
+function NotesEditor({
+  title,
+  icon: Icon,
+  value,
+  onChange,
+  onSave,
+  disabled,
+  placeholder,
+}: {
+  title: string;
+  icon: React.ElementType;
+  value: string;
+  onChange: (value: string) => void;
+  onSave: () => void;
+  disabled: boolean;
+  placeholder: string;
+}) {
+  return (
+    <Card className="border-none shadow-sm rounded-2xl bg-white">
+      <CardHeader className="pb-3">
+        <CardTitle className="text-sm font-semibold text-[#1e3a5f] flex items-center gap-2">
+          <Icon className="h-4 w-4" />
+          {title}
+          {disabled && (
+            <span className="ml-auto text-[10px] uppercase tracking-wider text-slate-400 font-semibold">
+              View only
+            </span>
+          )}
+        </CardTitle>
+      </CardHeader>
+      <CardContent className="pt-0 space-y-3">
+        <Textarea
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          placeholder={placeholder}
+          disabled={disabled}
+          className="min-h-[120px] rounded-xl border-slate-200 focus-visible:ring-[#1e3a5f] resize-none disabled:bg-slate-50 disabled:text-slate-600"
+        />
+        {!disabled && (
+          <div className="flex justify-end">
+            <Button
+              onClick={onSave}
+              className="bg-[#1e3a5f] hover:bg-[#152a45] text-white rounded-xl"
+              size="sm"
+            >
+              <Save className="h-4 w-4 mr-1.5" />
+              Save Notes
+            </Button>
+          </div>
+        )}
+      </CardContent>
+    </Card>
+  );
 }
 
 function TranscriptContent({ call }: { call: CallRecord }) {
@@ -388,33 +416,51 @@ function TranscriptContent({ call }: { call: CallRecord }) {
   const isRep = user?.role === "rep";
 
   const lines = call.transcript.split("\n").filter((l) => l.trim());
-  const { notes: managerNotes, saveNotes } = useManagerNotes(call.id);
-  const [draft, setDraft] = useState(managerNotes);
+
+  const { notes: callNotes, updateNotes: updateCallNotes, ready: callNotesReady } = useCallNotes(
+    call.id,
+    call.callNotes
+  );
+  const [callNotesDraft, setCallNotesDraft] = useState(callNotes);
+
+  const { notes: managerNotes, updateNotes: updateManagerNotes, ready: managerNotesReady } = useManagerNotes(
+    call.id
+  );
+  const [managerNotesDraft, setManagerNotesDraft] = useState(managerNotes);
 
   useEffect(() => {
-    setDraft(managerNotes);
-  }, [managerNotes, call.id]);
+    if (callNotesReady) setCallNotesDraft(callNotes);
+  }, [callNotes, callNotesReady, call.id]);
 
-  const handleSave = () => {
-    saveNotes(draft);
+  useEffect(() => {
+    if (managerNotesReady) setManagerNotesDraft(managerNotes);
+  }, [managerNotes, managerNotesReady, call.id]);
+
+  const handleSaveCallNotes = () => {
+    updateCallNotes(callNotesDraft);
+    toast.success("Call notes saved.");
+  };
+
+  const handleSaveManagerNotes = () => {
+    updateManagerNotes(managerNotesDraft);
     toast.success("Manager notes saved.");
   };
 
   return (
     <div className="space-y-5">
-      <Card className="border-none shadow-sm rounded-2xl bg-white">
-        <CardHeader className="pb-3">
-          <CardTitle className="text-sm font-semibold text-[#1e3a5f] flex items-center gap-2">
-            <NotebookText className="h-4 w-4" />
-            Call Notes
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="pt-0">
-          <p className="text-sm text-slate-700 leading-relaxed whitespace-pre-line">
-            {call.callNotes || "No call notes recorded."}
-          </p>
-        </CardContent>
-      </Card>
+      <NotesEditor
+        title="Call Notes"
+        icon={NotebookText}
+        value={callNotesDraft}
+        onChange={setCallNotesDraft}
+        onSave={handleSaveCallNotes}
+        disabled={!isRep}
+        placeholder={
+          isRep
+            ? "Add your notes about how this call went..."
+            : "No call notes yet."
+        }
+      />
 
       <Card className="border-none shadow-sm rounded-2xl bg-white">
         <CardHeader className="pb-3">
@@ -466,39 +512,19 @@ function TranscriptContent({ call }: { call: CallRecord }) {
         </CardContent>
       </Card>
 
-      <Card className="border-none shadow-sm rounded-2xl bg-white">
-        <CardHeader className="pb-3">
-          <CardTitle className="text-sm font-semibold text-[#1e3a5f] flex items-center gap-2">
-            <StickyNote className="h-4 w-4" />
-            Manager Notes
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="pt-0 space-y-3">
-          <Textarea
-            value={draft}
-            onChange={(e) => setDraft(e.target.value)}
-            placeholder={
-              isRep
-                ? "No manager notes yet."
-                : "Add coaching notes, follow-up reminders, or context for this call..."
-            }
-            disabled={isRep}
-            className="min-h-[120px] rounded-xl border-slate-200 focus-visible:ring-[#1e3a5f] resize-none disabled:bg-slate-50 disabled:text-slate-600"
-          />
-          {!isRep && (
-            <div className="flex justify-end">
-              <Button
-                onClick={handleSave}
-                className="bg-[#1e3a5f] hover:bg-[#152a45] text-white rounded-xl"
-                size="sm"
-              >
-                <Save className="h-4 w-4 mr-1.5" />
-                Save Notes
-              </Button>
-            </div>
-          )}
-        </CardContent>
-      </Card>
+      <NotesEditor
+        title="Manager Notes"
+        icon={StickyNote}
+        value={managerNotesDraft}
+        onChange={setManagerNotesDraft}
+        onSave={handleSaveManagerNotes}
+        disabled={isRep}
+        placeholder={
+          isRep
+            ? "No manager notes yet."
+            : "Add coaching notes, follow-up reminders, or context for this call..."
+        }
+      />
     </div>
   );
 }
