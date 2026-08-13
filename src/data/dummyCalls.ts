@@ -308,7 +308,7 @@ function generateCalls(count: number): CallRecord[] {
   const now = new Date();
 
   for (let i = 0; i < count; i++) {
-    const daysAgo = randomInt(0, 60);
+    const daysAgo = randomInt(0, 120);
     const date = new Date(now);
     date.setDate(date.getDate() - daysAgo);
     date.setHours(randomInt(8, 18), [0, 15, 30, 45][randomInt(0, 3)], 0, 0);

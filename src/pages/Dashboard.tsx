@@ -2,9 +2,9 @@ import {
   Phone,
   TrendingUp,
   Clock,
-  CheckCircle,
   RefreshCw,
   Users,
+  Target,
   ArrowUpRight,
   ArrowDownRight,
 } from "lucide-react";
@@ -23,14 +23,12 @@ function KpiCard({
   subtitle,
   icon: Icon,
   trend,
-  trendUp,
 }: {
   title: string;
   value: string;
   subtitle: string;
   icon: React.ElementType;
-  trend?: string;
-  trendUp?: boolean;
+  trend?: { value: string; up: boolean };
 }) {
   return (
     <Card className="border-none shadow-sm rounded-2xl bg-white">
@@ -49,15 +47,15 @@ function KpiCard({
             <span
               className={cn(
                 "inline-flex items-center gap-0.5 text-xs font-semibold",
-                trendUp ? "text-emerald-600" : "text-rose-600"
+                trend.up ? "text-emerald-600" : "text-rose-600"
               )}
             >
-              {trendUp ? (
+              {trend.up ? (
                 <ArrowUpRight className="h-3.5 w-3.5" />
               ) : (
                 <ArrowDownRight className="h-3.5 w-3.5" />
               )}
-              {trend}
+              {trend.value}
             </span>
           )}
           <span className="text-xs text-slate-400">{subtitle}</span>
@@ -65,6 +63,22 @@ function KpiCard({
       </CardContent>
     </Card>
   );
+}
+
+function getCallsInRange(calls: CallRecord[], start: Date, end: Date) {
+  return calls.filter((call) => {
+    const d = new Date(call.dateTime);
+    return d >= start && d < end;
+  });
+}
+
+function computeTrend(current: number, previous: number) {
+  if (previous === 0 || current === previous) return undefined;
+  const change = ((current - previous) / previous) * 100;
+  return {
+    value: `${Math.abs(Math.round(change))}%`,
+    up: change >= 0,
+  };
 }
 
 // Data transformers — these map raw call records into chart-friendly shapes.
@@ -113,23 +127,60 @@ function getAiScoreTrendData(calls: CallRecord[]) {
 }
 
 export default function Dashboard() {
-  const totalCalls = dummyCalls.length;
-  const completedCalls = dummyCalls.filter(
-    (c) => c.status === "Completed"
-  ).length;
-  const avgScore = Math.round(
-    dummyCalls.reduce((sum, c) => sum + c.aiScore, 0) / totalCalls
-  );
-  const avgDuration = Math.round(
-    dummyCalls.reduce((sum, c) => sum + c.durationSeconds, 0) / totalCalls
-  );
-  const connectRate = Math.round((completedCalls / totalCalls) * 100);
-  const followUps = dummyCalls.filter((c) => c.outcome === "Follow Up").length;
+  const now = new Date();
+  const currentStart = new Date(now);
+  currentStart.setDate(currentStart.getDate() - 60);
+  const previousStart = new Date(now);
+  previousStart.setDate(previousStart.getDate() - 120);
 
-  const repCounts: Record<string, number> = {};
-  dummyCalls.forEach((c) => {
-    repCounts[c.salesperson] = (repCounts[c.salesperson] || 0) + 1;
-  });
+  const currentCalls = getCallsInRange(dummyCalls, currentStart, now);
+  const previousCalls = getCallsInRange(dummyCalls, previousStart, currentStart);
+
+  const totalCalls = currentCalls.length;
+  const previousTotalCalls = previousCalls.length;
+
+  const avgScore = currentCalls.length
+    ? Math.round(
+        currentCalls.reduce((sum, c) => sum + c.aiScore, 0) / currentCalls.length
+      )
+    : 0;
+  const previousAvgScore = previousCalls.length
+    ? Math.round(
+        previousCalls.reduce((sum, c) => sum + c.aiScore, 0) / previousCalls.length
+      )
+    : 0;
+
+  const completedCalls = currentCalls.filter((c) => c.status === "Completed");
+  const previousCompletedCalls = previousCalls.filter(
+    (c) => c.status === "Completed"
+  );
+  const avgDuration = completedCalls.length
+    ? Math.round(
+        completedCalls.reduce((sum, c) => sum + c.durationSeconds, 0) /
+          completedCalls.length
+      )
+    : 0;
+  const previousAvgDuration = previousCompletedCalls.length
+    ? Math.round(
+        previousCompletedCalls.reduce((sum, c) => sum + c.durationSeconds, 0) /
+          previousCompletedCalls.length
+      )
+    : 0;
+
+  const followUps = currentCalls.filter((c) => c.outcome === "Follow Up").length;
+  const previousFollowUps = previousCalls.filter(
+    (c) => c.outcome === "Follow Up"
+  ).length;
+
+  const highIntentCalls = currentCalls.filter(
+    (c) => c.analysis.buyerIntent === "High"
+  ).length;
+  const previousHighIntentCalls = previousCalls.filter(
+    (c) => c.analysis.buyerIntent === "High"
+  ).length;
+
+  const activeReps = new Set(currentCalls.map((c) => c.salesperson)).size;
+  const previousActiveReps = new Set(previousCalls.map((c) => c.salesperson)).size;
 
   return (
     <AppShell>
@@ -143,52 +194,48 @@ export default function Dashboard() {
           </p>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           <KpiCard
             title="Total Calls"
-            value={totalCalls.toString()}
+            value={totalCalls.toLocaleString()}
             subtitle="Last 60 days"
             icon={Phone}
-            trend="12%"
-            trendUp
+            trend={computeTrend(totalCalls, previousTotalCalls)}
           />
           <KpiCard
             title="Avg AI Score"
             value={avgScore.toString()}
             subtitle="Out of 100"
             icon={TrendingUp}
-            trend="5%"
-            trendUp
-          />
-          <KpiCard
-            title="Connect Rate"
-            value={`${connectRate}%`}
-            subtitle={`${completedCalls} completed calls`}
-            icon={CheckCircle}
-            trend="3%"
-            trendUp
+            trend={computeTrend(avgScore, previousAvgScore)}
           />
           <KpiCard
             title="Avg Call Duration"
             value={formatDuration(avgDuration)}
             subtitle="Per completed call"
             icon={Clock}
-            trend="8%"
-            trendUp
+            trend={computeTrend(avgDuration, previousAvgDuration)}
           />
           <KpiCard
             title="Follow-ups Needed"
-            value={followUps.toString()}
+            value={followUps.toLocaleString()}
             subtitle="Require action"
             icon={RefreshCw}
-            trend="2%"
-            trendUp={false}
+            trend={computeTrend(followUps, previousFollowUps)}
+          />
+          <KpiCard
+            title="High Intent Calls"
+            value={highIntentCalls.toLocaleString()}
+            subtitle="Buyer intent = High"
+            icon={Target}
+            trend={computeTrend(highIntentCalls, previousHighIntentCalls)}
           />
           <KpiCard
             title="Active Reps"
-            value={Object.keys(repCounts).length.toString()}
+            value={activeReps.toString()}
             subtitle="On the floor"
             icon={Users}
+            trend={computeTrend(activeReps, previousActiveReps)}
           />
         </div>
 
