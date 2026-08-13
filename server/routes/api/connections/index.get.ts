@@ -1,6 +1,6 @@
 import { defineHandler } from "nitro";
-import { getAllConnectionStatuses, isValidService } from "../../../utils/connections";
-import { useRuntimeConfig } from "nitro";
+import { useRuntimeConfig } from "nitro/runtime-config";
+import { getAllConnectionStatuses } from "../../../utils/connections";
 
 export default defineHandler(async () => {
   const statuses = getAllConnectionStatuses();
