@@ -38,7 +38,6 @@ import {
   Hash,
   Video,
   NotebookText,
-  Building2,
 } from "lucide-react";
 import type { CallRecord } from "@/types/call";
 import { formatDateTime, formatDuration } from "@/data/dummyCalls";
@@ -273,11 +272,6 @@ export function CallDetailDrawer({
           </div>
 
           <div className="mt-5 pt-5 border-t border-slate-100 grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <ContactField
-              icon={Building2}
-              label="Company"
-              value={call.company}
-            />
             <ContactField
               icon={Hash}
               label="Record ID"
