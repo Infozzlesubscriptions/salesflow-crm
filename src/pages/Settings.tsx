@@ -57,6 +57,7 @@ function SettingRow({
 export default function Settings() {
   const { user } = useAuth();
   const isRep = user?.role === "rep";
+  const isAdmin = user?.role === "admin";
 
   const [emailAlerts, setEmailAlerts] = useState(true);
   const [lowScoreAlerts, setLowScoreAlerts] = useState(true);
@@ -122,7 +123,11 @@ export default function Settings() {
           <CardHeader className="pb-0">
             <CardTitle className="text-base font-semibold text-[#1e3a5f] flex items-center gap-2">
                 <User className="h-4 w-4" />
-                {isRep ? "Profile" : "Manager Profile"}
+                {isRep
+                  ? "Profile"
+                  : isAdmin
+                  ? "Admin Profile"
+                  : "Manager Profile"}
               </CardTitle>
             </CardHeader>
             <CardContent className="pt-4">
@@ -225,7 +230,7 @@ export default function Settings() {
           </CardContent>
         </Card>
 
-        {!isRep && (
+        {isAdmin && (
           <div>
             <div className="flex items-center gap-2 mb-4">
               <Link2 className="h-5 w-5 text-[#1e3a5f]" />

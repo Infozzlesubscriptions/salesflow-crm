@@ -16,7 +16,12 @@ import { cn } from "@/lib/utils";
 
 function Logo() {
   const { user } = useAuth();
-  const subtitle = user?.role === "rep" ? "Sales Rep CRM" : "Manager CRM";
+  const subtitle =
+    user?.role === "rep"
+      ? "Sales Rep CRM"
+      : user?.role === "admin"
+      ? "Admin CRM"
+      : "Manager CRM";
 
   return (
     <div className="flex items-center gap-2.5">

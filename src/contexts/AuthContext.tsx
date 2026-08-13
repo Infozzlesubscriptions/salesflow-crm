@@ -6,7 +6,7 @@ import {
   ReactNode,
 } from "react";
 
-export type UserRole = "manager" | "rep";
+export type UserRole = "manager" | "rep" | "admin";
 
 export interface User {
   id: string;
@@ -30,6 +30,13 @@ const MANAGER: User = {
   name: "Jordan Mitchell",
   email: "manager@salesflow.io",
   role: "manager",
+};
+
+const ADMIN: User = {
+  id: "user-admin",
+  name: "Alex Morgan",
+  email: "admin@salesflow.io",
+  role: "admin",
 };
 
 const SALES_REPS: User[] = [
@@ -101,6 +108,11 @@ function seedAccounts() {
 
   if (!accounts[MANAGER.email]) {
     accounts[MANAGER.email] = { user: MANAGER, password: DUMMY_PASSWORD };
+    changed = true;
+  }
+
+  if (!accounts[ADMIN.email]) {
+    accounts[ADMIN.email] = { user: ADMIN, password: DUMMY_PASSWORD };
     changed = true;
   }
 

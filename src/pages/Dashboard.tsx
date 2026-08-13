@@ -11,7 +11,6 @@ import {
 } from "lucide-react";
 import { AppShell } from "@/components/layout/AppShell";
 import { AiScoreTrendChart } from "@/components/dashboard/AiScoreTrendChart";
-import { CallOutcomesChart } from "@/components/dashboard/CallOutcomesChart";
 import { CallsByRepChart } from "@/components/dashboard/CallsByRepChart";
 import { KpiCard } from "@/components/dashboard/KpiCard";
 import { KpiCallList } from "@/components/dashboard/KpiCallList";
@@ -27,7 +26,6 @@ import {
   computeHighIntentCalls,
   computeActiveReps,
   computeCallsNeedingAttention,
-  getOutcomeChartData,
   getRepChartData,
   getAiScoreTrendData,
 } from "@/lib/dashboardMetrics";
@@ -153,12 +151,8 @@ export default function Dashboard() {
           />
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-          <AiScoreTrendChart data={getAiScoreTrendData(currentCalls)} />
-          <CallOutcomesChart data={getOutcomeChartData(currentCalls)} />
-        </div>
-
         <CallsByRepChart data={getRepChartData(currentCalls)} />
+        <AiScoreTrendChart data={getAiScoreTrendData(currentCalls)} />
       </div>
     </AppShell>
   );

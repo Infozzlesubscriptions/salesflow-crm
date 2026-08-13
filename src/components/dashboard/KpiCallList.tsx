@@ -103,86 +103,88 @@ export function KpiCallList({
         </div>
 
         <ScrollArea className="flex-1 px-6 pb-6">
-          <div className="rounded-2xl border border-slate-100 overflow-hidden">
-            <Table>
-              <TableHeader>
-                <TableRow className="hover:bg-transparent border-b-slate-100">
-                  <TableHead className="text-[10px] uppercase tracking-wider text-slate-500 font-semibold">
-                    Date & Time
-                  </TableHead>
-                  <TableHead className="text-[10px] uppercase tracking-wider text-slate-500 font-semibold">
-                    Salesperson
-                  </TableHead>
-                  <TableHead className="text-[10px] uppercase tracking-wider text-slate-500 font-semibold">
-                    Client
-                  </TableHead>
-                  <TableHead className="text-[10px] uppercase tracking-wider text-slate-500 font-semibold">
-                    Outcome
-                  </TableHead>
-                  <TableHead className="text-[10px] uppercase tracking-wider text-slate-500 font-semibold">
-                    Duration
-                  </TableHead>
-                  <TableHead className="text-[10px] uppercase tracking-wider text-slate-500 font-semibold">
-                    AI Score
-                  </TableHead>
-                  <TableHead className="text-[10px] uppercase tracking-wider text-slate-500 font-semibold text-right">
-                    Details
-                  </TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {filtered.map((call) => (
-                  <TableRow
-                    key={call.id}
-                    className="border-b-slate-50 hover:bg-slate-50/80"
-                  >
-                    <TableCell className="text-xs text-slate-700 whitespace-nowrap">
-                      {formatDateTime(call.dateTime)}
-                    </TableCell>
-                    <TableCell className="text-xs text-slate-700 whitespace-nowrap">
-                      {call.salesperson}
-                    </TableCell>
-                    <TableCell className="text-xs font-medium text-slate-900 whitespace-nowrap">
-                      {call.client}
-                      <span className="block text-[10px] font-normal text-slate-500">
-                        {call.company}
-                      </span>
-                    </TableCell>
-                    <TableCell>
-                      <OutcomeBadge outcome={call.outcome} />
-                    </TableCell>
-                    <TableCell className="text-xs text-slate-700 whitespace-nowrap">
-                      {formatDuration(call.durationSeconds)}
-                    </TableCell>
-                    <TableCell>
-                      <ScoreBadge score={call.aiScore} />
-                    </TableCell>
-                    <TableCell className="text-right">
-                      <CallDetailDrawer call={call}>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          className="h-8 text-[#1e3a5f] hover:bg-[#1e3a5f]/10"
-                        >
-                          <FileText className="h-3.5 w-3.5 mr-1.5" />
-                          View
-                        </Button>
-                      </CallDetailDrawer>
-                    </TableCell>
+          <div className="rounded-2xl border border-slate-100 overflow-hidden min-w-[640px]">
+            <div className="overflow-x-auto">
+              <Table>
+                <TableHeader>
+                  <TableRow className="hover:bg-transparent border-b-slate-100">
+                    <TableHead className="text-[10px] uppercase tracking-wider text-slate-500 font-semibold">
+                      Date & Time
+                    </TableHead>
+                    <TableHead className="text-[10px] uppercase tracking-wider text-slate-500 font-semibold">
+                      Salesperson
+                    </TableHead>
+                    <TableHead className="text-[10px] uppercase tracking-wider text-slate-500 font-semibold">
+                      Client
+                    </TableHead>
+                    <TableHead className="text-[10px] uppercase tracking-wider text-slate-500 font-semibold">
+                      Outcome
+                    </TableHead>
+                    <TableHead className="text-[10px] uppercase tracking-wider text-slate-500 font-semibold">
+                      Duration
+                    </TableHead>
+                    <TableHead className="text-[10px] uppercase tracking-wider text-slate-500 font-semibold">
+                      AI Score
+                    </TableHead>
+                    <TableHead className="text-[10px] uppercase tracking-wider text-slate-500 font-semibold text-right">
+                      Details
+                    </TableHead>
                   </TableRow>
-                ))}
-                {filtered.length === 0 && (
-                  <TableRow>
-                    <TableCell
-                      colSpan={7}
-                      className="text-center py-12 text-slate-500"
+                </TableHeader>
+                <TableBody>
+                  {filtered.map((call) => (
+                    <TableRow
+                      key={call.id}
+                      className="border-b-slate-50 hover:bg-slate-50/80"
                     >
-                      No {titles[type].toLowerCase()} match your search.
-                    </TableCell>
-                  </TableRow>
-                )}
-              </TableBody>
-            </Table>
+                      <TableCell className="text-xs text-slate-700 whitespace-nowrap">
+                        {formatDateTime(call.dateTime)}
+                      </TableCell>
+                      <TableCell className="text-xs text-slate-700 whitespace-nowrap">
+                        {call.salesperson}
+                      </TableCell>
+                      <TableCell className="text-xs font-medium text-slate-900 whitespace-nowrap">
+                        {call.client}
+                        <span className="block text-[10px] font-normal text-slate-500">
+                          {call.company}
+                        </span>
+                      </TableCell>
+                      <TableCell>
+                        <OutcomeBadge outcome={call.outcome} />
+                      </TableCell>
+                      <TableCell className="text-xs text-slate-700 whitespace-nowrap">
+                        {formatDuration(call.durationSeconds)}
+                      </TableCell>
+                      <TableCell>
+                        <ScoreBadge score={call.aiScore} />
+                      </TableCell>
+                      <TableCell className="text-right">
+                        <CallDetailDrawer call={call}>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            className="h-8 text-[#1e3a5f] hover:bg-[#1e3a5f]/10"
+                          >
+                            <FileText className="h-3.5 w-3.5 mr-1.5" />
+                            View
+                          </Button>
+                        </CallDetailDrawer>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                  {filtered.length === 0 && (
+                    <TableRow>
+                      <TableCell
+                        colSpan={7}
+                        className="text-center py-12 text-slate-500"
+                      >
+                        No {titles[type].toLowerCase()} match your search.
+                      </TableCell>
+                    </TableRow>
+                  )}
+                </TableBody>
+              </Table>
+            </div>
           </div>
         </ScrollArea>
       </DialogContent>

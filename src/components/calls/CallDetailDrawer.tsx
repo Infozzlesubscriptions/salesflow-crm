@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import {
   Sheet,
   SheetContent,
@@ -9,16 +9,19 @@ import {
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from "@/components/ui/collapsible";
 import { toast } from "sonner";
 import {
   Phone,
   Clock,
   User,
-  TrendingUp,
   AlertTriangle,
   CheckCircle2,
   XCircle,
@@ -38,6 +41,10 @@ import {
   Hash,
   Video,
   NotebookText,
+  ChevronDown,
+  ChevronUp,
+  ScrollText,
+  FileSearch,
 } from "lucide-react";
 import { useCallNotes, useManagerNotes } from "@/hooks/useCallNotes";
 import type { CallRecord } from "@/types/call";
@@ -47,7 +54,11 @@ import { cn } from "@/lib/utils";
 
 function ScoreRing({ score }: { score: number }) {
   const color =
-    score >= 80 ? "text-emerald-600" : score >= 60 ? "text-amber-500" : "text-rose-600";
+    score >= 80
+      ? "text-emerald-600"
+      : score >= 60
+      ? "text-amber-500"
+      : "text-rose-600";
   return (
     <div className="relative h-20 w-20">
       <svg className="h-full w-full -rotate-90" viewBox="0 0 36 36">
@@ -196,166 +207,6 @@ function ContactField({
   return <div className="p-2 -m-2">{content}</div>;
 }
 
-export function CallDetailDrawer({
-  call,
-  children,
-}: {
-  call: CallRecord;
-  children: React.ReactNode;
-}) {
-  const sentimentColor = {
-    Positive: "bg-emerald-100 text-emerald-700",
-    Neutral: "bg-slate-100 text-slate-700",
-    Mixed: "bg-amber-100 text-amber-700",
-    Negative: "bg-rose-100 text-rose-700",
-  }[call.analysis.sentiment];
-
-  const intentColor = {
-    High: "bg-emerald-100 text-emerald-700",
-    Medium: "bg-amber-100 text-amber-700",
-    Low: "bg-rose-100 text-rose-700",
-  }[call.analysis.buyerIntent];
-
-  const riskColor = {
-    Low: "bg-emerald-100 text-emerald-700",
-    Medium: "bg-amber-100 text-amber-700",
-    High: "bg-rose-100 text-rose-700",
-    Critical: "bg-red-100 text-red-700",
-  }[call.analysis.dealRisk];
-
-  return (
-    <Sheet>
-      <SheetTrigger asChild>{children}</SheetTrigger>
-      <SheetContent
-        side="right"
-        className="w-full sm:max-w-3xl p-0 bg-slate-50 border-l-slate-200 flex flex-col"
-      >
-        <SheetHeader className="border-b bg-white px-6 py-5 space-y-0 text-left">
-          <div className="flex items-start justify-between gap-4">
-            <div className="space-y-1 min-w-0">
-              <SheetTitle className="text-lg font-bold text-[#1e3a5f] truncate">
-                {call.client}
-              </SheetTitle>
-              <p className="text-sm text-slate-500 flex items-center gap-2 flex-wrap">
-                <Phone className="h-3.5 w-3.5" />
-                {call.direction}
-                <span className="text-slate-300">•</span>
-                <Clock className="h-3.5 w-3.5" />
-                {formatDuration(call.durationSeconds)}
-              </p>
-            </div>
-            <ScoreRing score={call.analysis.overallScore} />
-          </div>
-
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mt-5">
-            <MetaBadge label="Salesperson" value={call.salesperson} />
-            <MetaBadge label="Date & Time" value={formatDateTime(call.dateTime)} />
-            <MetaBadge label="Outcome" value={call.outcome} />
-            <MetaBadge label="Stage" value={call.stage} />
-          </div>
-
-          <div className="flex flex-wrap gap-2 mt-4">
-            <Badge variant="secondary" className={cn("font-medium", sentimentColor)}>
-              Sentiment: {call.analysis.sentiment}
-            </Badge>
-            <Badge variant="secondary" className={cn("font-medium", intentColor)}>
-              Buyer Intent: {call.analysis.buyerIntent}
-            </Badge>
-            <Badge variant="secondary" className={cn("font-medium", riskColor)}>
-              Deal Risk: {call.analysis.dealRisk}
-            </Badge>
-            <Badge
-              variant="secondary"
-              className="font-medium bg-[#1e3a5f]/10 text-[#1e3a5f]"
-            >
-              Confidence: {call.analysis.analysisConfidence}%
-            </Badge>
-          </div>
-
-          <div className="mt-5 pt-5 border-t border-slate-100 grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <ContactField
-              icon={Hash}
-              label="Record ID"
-              value={call.recordId}
-            />
-            <ContactField
-              icon={Mail}
-              label="Email"
-              value={call.email}
-              href={`mailto:${call.email}`}
-            />
-            <ContactField
-              icon={Phone}
-              label="Phone"
-              value={call.phoneNumber}
-            />
-            <ContactField
-              icon={Globe}
-              label="Country / Region"
-              value={call.countryRegion}
-            />
-            <ContactField
-              icon={Video}
-              label="Recording"
-              value={call.recordingUrl}
-              href={call.recordingUrl}
-            />
-          </div>
-        </SheetHeader>
-
-        <Tabs defaultValue="split" className="flex-1 flex flex-col min-h-0">
-          <div className="bg-white border-b px-6">
-            <TabsList className="bg-transparent p-0 h-12 w-full justify-start gap-6">
-              <TabsTrigger
-                value="analysis"
-                className="data-[state=active]:bg-transparent data-[state=active]:shadow-none data-[state=active]:text-[#1e3a5f] data-[state=active]:border-b-2 data-[state=active]:border-[#1e3a5f] rounded-none px-0 text-sm font-medium text-slate-500"
-              >
-                <Bot className="h-4 w-4 mr-1.5" />
-                AI Analysis
-              </TabsTrigger>
-              <TabsTrigger
-                value="transcript"
-                className="data-[state=active]:bg-transparent data-[state=active]:shadow-none data-[state=active]:text-[#1e3a5f] data-[state=active]:border-b-2 data-[state=active]:border-[#1e3a5f] rounded-none px-0 text-sm font-medium text-slate-500"
-              >
-                <FileText className="h-4 w-4 mr-1.5" />
-                Transcript
-              </TabsTrigger>
-              <TabsTrigger
-                value="split"
-                className="data-[state=active]:bg-transparent data-[state=active]:shadow-none data-[state=active]:text-[#1e3a5f] data-[state=active]:border-b-2 data-[state=active]:border-[#1e3a5f] rounded-none px-0 text-sm font-medium text-slate-500"
-              >
-                <TrendingUp className="h-4 w-4 mr-1.5" />
-                Side-by-Side
-              </TabsTrigger>
-            </TabsList>
-          </div>
-
-          <TabsContent value="analysis" className="flex-1 min-h-0 m-0">
-            <ScrollArea className="h-[calc(100vh-280px)] px-6 py-5">
-              <AnalysisContent call={call} />
-            </ScrollArea>
-          </TabsContent>
-
-          <TabsContent value="transcript" className="flex-1 min-h-0 m-0">
-            <ScrollArea className="h-[calc(100vh-280px)] px-6 py-5">
-              <TranscriptContent call={call} />
-            </ScrollArea>
-          </TabsContent>
-
-          <TabsContent value="split" className="flex-1 min-h-0 m-0">
-            <ScrollArea className="h-[calc(100vh-280px)] px-6 py-5">
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-                <TranscriptContent call={call} />
-                <AnalysisContent call={call} />
-              </div>
-            </ScrollArea>
-          </TabsContent>
-        </Tabs>
-      </SheetContent>
-    </Sheet>
-  );
-}
-
 function NotesEditor({
   title,
   icon: Icon,
@@ -408,6 +259,185 @@ function NotesEditor({
         )}
       </CardContent>
     </Card>
+  );
+}
+
+export function CallDetailDrawer({
+  call,
+  children,
+}: {
+  call: CallRecord;
+  children: React.ReactNode;
+}) {
+  const [contactOpen, setContactOpen] = useState(true);
+  const transcriptRef = useRef<HTMLDivElement>(null);
+  const analysisRef = useRef<HTMLDivElement>(null);
+
+  const sentimentColor = {
+    Positive: "bg-emerald-100 text-emerald-700",
+    Neutral: "bg-slate-100 text-slate-700",
+    Mixed: "bg-amber-100 text-amber-700",
+    Negative: "bg-rose-100 text-rose-700",
+  }[call.analysis.sentiment];
+
+  const intentColor = {
+    High: "bg-emerald-100 text-emerald-700",
+    Medium: "bg-amber-100 text-amber-700",
+    Low: "bg-rose-100 text-rose-700",
+  }[call.analysis.buyerIntent];
+
+  const riskColor = {
+    Low: "bg-emerald-100 text-emerald-700",
+    Medium: "bg-amber-100 text-amber-700",
+    High: "bg-rose-100 text-rose-700",
+    Critical: "bg-red-100 text-red-700",
+  }[call.analysis.dealRisk];
+
+  const scrollTo = (ref: React.RefObject<HTMLDivElement | null>) => {
+    ref.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+
+  return (
+    <Sheet>
+      <SheetTrigger asChild>{children}</SheetTrigger>
+      <SheetContent
+        side="right"
+        className="w-full sm:max-w-3xl p-0 bg-slate-50 border-l-slate-200 flex flex-col"
+      >
+        <SheetHeader className="border-b bg-white px-6 py-5 space-y-0 text-left shrink-0">
+          <div className="flex items-start justify-between gap-4">
+            <div className="space-y-1 min-w-0">
+              <SheetTitle className="text-lg font-bold text-[#1e3a5f] truncate">
+                {call.client}
+              </SheetTitle>
+              <p className="text-sm text-slate-500 flex items-center gap-2 flex-wrap">
+                <Phone className="h-3.5 w-3.5" />
+                {call.direction}
+                <span className="text-slate-300">•</span>
+                <Clock className="h-3.5 w-3.5" />
+                {formatDuration(call.durationSeconds)}
+              </p>
+            </div>
+            <ScoreRing score={call.analysis.overallScore} />
+          </div>
+
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mt-5">
+            <MetaBadge label="Salesperson" value={call.salesperson} />
+            <MetaBadge label="Date & Time" value={formatDateTime(call.dateTime)} />
+            <MetaBadge label="Outcome" value={call.outcome} />
+            <MetaBadge label="Stage" value={call.stage} />
+          </div>
+
+          <div className="flex flex-wrap gap-2 mt-4">
+            <Badge variant="secondary" className={cn("font-medium", sentimentColor)}>
+              Sentiment: {call.analysis.sentiment}
+            </Badge>
+            <Badge variant="secondary" className={cn("font-medium", intentColor)}>
+              Buyer Intent: {call.analysis.buyerIntent}
+            </Badge>
+            <Badge variant="secondary" className={cn("font-medium", riskColor)}>
+              Deal Risk: {call.analysis.dealRisk}
+            </Badge>
+            <Badge
+              variant="secondary"
+              className="font-medium bg-[#1e3a5f]/10 text-[#1e3a5f]"
+            >
+              Confidence: {call.analysis.analysisConfidence}%
+            </Badge>
+          </div>
+        </SheetHeader>
+
+        <div className="sticky top-0 z-10 bg-white/95 backdrop-blur border-b px-6 py-3 flex items-center justify-between gap-4 shrink-0">
+          <div className="flex items-center gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                setContactOpen(true);
+                scrollTo(transcriptRef);
+              }}
+              className="rounded-xl border-slate-200 text-slate-700 hover:bg-slate-50"
+            >
+              <ScrollText className="h-4 w-4 mr-1.5" />
+              Transcript
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                setContactOpen(false);
+                scrollTo(analysisRef);
+              }}
+              className="rounded-xl border-slate-200 text-slate-700 hover:bg-slate-50"
+            >
+              <FileSearch className="h-4 w-4 mr-1.5" />
+              AI Analysis
+            </Button>
+          </div>
+          <Collapsible open={contactOpen} onOpenChange={setContactOpen}>
+            <CollapsibleTrigger asChild>
+              <Button
+                variant="ghost"
+                size="sm"
+                className="text-slate-500 hover:text-[#1e3a5f] rounded-xl h-8"
+              >
+                {contactOpen ? (
+                  <>
+                    <ChevronUp className="h-4 w-4 mr-1" />
+                    Hide details
+                  </>
+                ) : (
+                  <>
+                    <ChevronDown className="h-4 w-4 mr-1" />
+                    Show details
+                  </>
+                )}
+              </Button>
+            </CollapsibleTrigger>
+          </Collapsible>
+        </div>
+
+        <ScrollArea className="flex-1 min-h-0">
+          <div className="px-6 py-5 space-y-5">
+            <Collapsible open={contactOpen} onOpenChange={setContactOpen}>
+              <CollapsibleContent>
+                <div className="rounded-2xl bg-white p-5 shadow-sm border border-slate-100">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <ContactField icon={Hash} label="Record ID" value={call.recordId} />
+                    <ContactField
+                      icon={Mail}
+                      label="Email"
+                      value={call.email}
+                      href={`mailto:${call.email}`}
+                    />
+                    <ContactField icon={Phone} label="Phone" value={call.phoneNumber} />
+                    <ContactField
+                      icon={Globe}
+                      label="Country / Region"
+                      value={call.countryRegion}
+                    />
+                    <ContactField
+                      icon={Video}
+                      label="Recording"
+                      value={call.recordingUrl}
+                      href={call.recordingUrl}
+                    />
+                  </div>
+                </div>
+              </CollapsibleContent>
+            </Collapsible>
+
+            <div ref={transcriptRef}>
+              <TranscriptContent call={call} />
+            </div>
+
+            <div ref={analysisRef}>
+              <AnalysisContent call={call} />
+            </div>
+          </div>
+        </ScrollArea>
+      </SheetContent>
+    </Sheet>
   );
 }
 
