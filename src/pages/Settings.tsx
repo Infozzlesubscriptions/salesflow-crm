@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Bell,
   Mail,
@@ -8,6 +8,8 @@ import {
   Download,
   Save,
   Lock,
+  Link2,
+  Loader2,
 } from "lucide-react";
 import { toast } from "sonner";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -17,6 +19,12 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 import { AppShell } from "@/components/layout/AppShell";
+import { ConnectionCard } from "@/components/settings/ConnectionCard";
+import { fetchConnections } from "@/services/connections";
+import {
+  CONNECTION_SERVICES,
+  type ConnectionStatus,
+} from "@/types/connection";
 
 function SettingRow({
   icon: Icon,
@@ -53,6 +61,27 @@ export default function Settings() {
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+  const [connections, setConnections] = useState<ConnectionStatus[]>([]);
+  const [connectionsLoading, setConnectionsLoading] = useState(true);
+
+  useEffect(() => {
+    fetchConnections()
+      .then(setConnections)
+      .catch((err) => {
+        toast.error(
+          err instanceof Error
+            ? err.message
+            : "Failed to load connection statuses."
+        );
+      })
+      .finally(() => setConnectionsLoading(false));
+  }, []);
+
+  const handleConnectionChange = (updated: ConnectionStatus) => {
+    setConnections((prev) =>
+      prev.map((c) => (c.service === updated.service ? updated : c))
+    );
+  };
 
   const handleChangePassword = () => {
     if (!currentPassword || !newPassword || !confirmPassword) {
@@ -200,6 +229,38 @@ export default function Settings() {
             />
           </CardContent>
         </Card>
+
+        <div>
+          <div className="flex items-center gap-2 mb-4">
+            <Link2 className="h-5 w-5 text-[#1e3a5f]" />
+            <h2 className="text-lg font-bold text-[#1e3a5f]">Connections</h2>
+          </div>
+
+          {connectionsLoading ? (
+            <div className="flex items-center justify-center py-10 rounded-2xl bg-white shadow-sm">
+              <Loader2 className="h-6 w-6 animate-spin text-[#1e3a5f]" />
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 gap-4">
+              {CONNECTION_SERVICES.map((config) => {
+                const status =
+                  connections.find((c) => c.service === config.id) || {
+                    service: config.id,
+                    connected: false,
+                    lastConnectedAt: null,
+                  };
+                return (
+                  <ConnectionCard
+                    key={config.id}
+                    config={config}
+                    status={status}
+                    onStatusChange={handleConnectionChange}
+                  />
+                );
+              })}
+            </div>
+          )}
+        </div>
 
         <Card className="border-none shadow-sm rounded-2xl bg-white">
           <CardHeader className="pb-0">
