@@ -7,10 +7,11 @@ import {
   Menu,
   X,
   TrendingUp,
-  Headphones,
+  LogOut,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
+import { useAuth } from "@/contexts/AuthContext";
 import { cn } from "@/lib/utils";
 
 const navItems = [
@@ -33,6 +34,36 @@ function Logo() {
           Manager CRM
         </span>
       </div>
+    </div>
+  );
+}
+
+function UserProfile() {
+  const { user, logout } = useAuth();
+
+  return (
+    <div className="flex items-center gap-3 rounded-lg bg-slate-50 p-3">
+      <div className="h-9 w-9 rounded-full bg-[#1e3a5f] flex items-center justify-center text-white text-xs font-bold">
+        {user?.name
+          .split(" ")
+          .map((n) => n[0])
+          .join("")}
+      </div>
+      <div className="min-w-0 flex-1">
+        <p className="text-xs font-semibold text-slate-900 truncate">
+          {user?.name}
+        </p>
+        <p className="text-[10px] text-slate-500 truncate">{user?.email}</p>
+      </div>
+      <Button
+        variant="ghost"
+        size="icon"
+        onClick={logout}
+        className="h-8 w-8 text-slate-500 hover:text-rose-600 hover:bg-rose-50 shrink-0"
+      >
+        <LogOut className="h-4 w-4" />
+        <span className="sr-only">Log out</span>
+      </Button>
     </div>
   );
 }
@@ -100,19 +131,7 @@ export function Sidebar() {
                 <NavItems onClick={() => setOpen(false)} />
               </div>
               <div className="p-4 border-t">
-                <div className="flex items-center gap-3 rounded-lg bg-slate-50 p-3">
-                  <div className="h-8 w-8 rounded-full bg-[#1e3a5f]/10 flex items-center justify-center">
-                    <Headphones className="h-4 w-4 text-[#1e3a5f]" />
-                  </div>
-                  <div className="min-w-0">
-                    <p className="text-xs font-semibold text-slate-900 truncate">
-                      Manager View
-                    </p>
-                    <p className="text-[10px] text-slate-500 truncate">
-                      Full access
-                    </p>
-                  </div>
-                </div>
+                <UserProfile />
               </div>
             </div>
           </SheetContent>
@@ -128,17 +147,7 @@ export function Sidebar() {
           <NavItems />
         </div>
         <div className="p-4 border-t">
-          <div className="flex items-center gap-3 rounded-lg bg-slate-50 p-3">
-            <div className="h-8 w-8 rounded-full bg-[#1e3a5f]/10 flex items-center justify-center">
-              <Headphones className="h-4 w-4 text-[#1e3a5f]" />
-            </div>
-            <div>
-              <p className="text-xs font-semibold text-slate-900">
-                Manager View
-              </p>
-              <p className="text-[10px] text-slate-500">Full access</p>
-            </div>
-          </div>
+          <UserProfile />
         </div>
       </aside>
     </>

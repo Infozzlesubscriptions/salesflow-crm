@@ -96,7 +96,6 @@ export default function Calls() {
       const matchesSearch =
         call.client.toLowerCase().includes(q) ||
         call.company.toLowerCase().includes(q) ||
-        call.deal.toLowerCase().includes(q) ||
         call.salesperson.toLowerCase().includes(q);
       const matchesSalesperson =
         salesperson === "all" || call.salesperson === salesperson;
@@ -265,12 +264,6 @@ export default function Calls() {
                     Duration
                   </TableHead>
                   <TableHead className="text-[10px] uppercase tracking-wider text-slate-500 font-semibold">
-                    Deal
-                  </TableHead>
-                  <TableHead className="text-[10px] uppercase tracking-wider text-slate-500 font-semibold">
-                    Pipeline
-                  </TableHead>
-                  <TableHead className="text-[10px] uppercase tracking-wider text-slate-500 font-semibold">
                     Stage
                   </TableHead>
                   <TableHead className="text-[10px] uppercase tracking-wider text-slate-500 font-semibold">
@@ -311,12 +304,6 @@ export default function Calls() {
                     <TableCell className="text-xs text-slate-700 whitespace-nowrap">
                       {formatDuration(call.durationSeconds)}
                     </TableCell>
-                    <TableCell className="text-xs text-slate-700 whitespace-nowrap max-w-[140px] truncate">
-                      {call.deal}
-                    </TableCell>
-                    <TableCell className="text-xs text-slate-700 whitespace-nowrap">
-                      {call.pipeline}
-                    </TableCell>
                     <TableCell className="text-xs text-slate-700 whitespace-nowrap">
                       {call.stage}
                     </TableCell>
@@ -340,7 +327,7 @@ export default function Calls() {
                 {paginated.length === 0 && (
                   <TableRow>
                     <TableCell
-                      colSpan={13}
+                      colSpan={11}
                       className="text-center py-12 text-slate-500"
                     >
                       No calls match your filters.

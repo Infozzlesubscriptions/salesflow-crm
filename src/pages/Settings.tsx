@@ -8,7 +8,9 @@ import {
   Palette,
   Download,
   Save,
+  Lock,
 } from "lucide-react";
+import { toast } from "sonner";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
@@ -50,6 +52,28 @@ export default function Settings() {
   const [weeklyDigest, setWeeklyDigest] = useState(true);
   const [autoTranscribe, setAutoTranscribe] = useState(true);
   const [twoFactor, setTwoFactor] = useState(false);
+  const [currentPassword, setCurrentPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+
+  const handleChangePassword = () => {
+    if (!currentPassword || !newPassword || !confirmPassword) {
+      toast.error("Please fill in all password fields.");
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      toast.error("New password and confirmation do not match.");
+      return;
+    }
+    if (newPassword.length < 8) {
+      toast.error("New password must be at least 8 characters.");
+      return;
+    }
+    toast.success("Password updated successfully.");
+    setCurrentPassword("");
+    setNewPassword("");
+    setConfirmPassword("");
+  };
 
   return (
     <AppShell>
@@ -188,6 +212,62 @@ export default function Settings() {
                 <Switch checked={twoFactor} onCheckedChange={setTwoFactor} />
               }
             />
+          </CardContent>
+        </Card>
+
+        <Card className="border-none shadow-sm rounded-2xl bg-white">
+          <CardHeader className="pb-0">
+            <CardTitle className="text-base font-semibold text-[#1e3a5f] flex items-center gap-2">
+              <Lock className="h-4 w-4" />
+              Change Password
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="pt-4">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div className="space-y-1.5">
+                <Label className="text-xs font-medium text-slate-600">
+                  Current password
+                </Label>
+                <Input
+                  type="password"
+                  value={currentPassword}
+                  onChange={(e) => setCurrentPassword(e.target.value)}
+                  className="rounded-xl border-slate-200 focus-visible:ring-[#1e3a5f]"
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label className="text-xs font-medium text-slate-600">
+                  New password
+                </Label>
+                <Input
+                  type="password"
+                  value={newPassword}
+                  onChange={(e) => setNewPassword(e.target.value)}
+                  className="rounded-xl border-slate-200 focus-visible:ring-[#1e3a5f]"
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label className="text-xs font-medium text-slate-600">
+                  Confirm new password
+                </Label>
+                <Input
+                  type="password"
+                  value={confirmPassword}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
+                  className="rounded-xl border-slate-200 focus-visible:ring-[#1e3a5f]"
+                />
+              </div>
+            </div>
+            <div className="mt-4 flex justify-end">
+              <Button
+                onClick={handleChangePassword}
+                variant="outline"
+                className="rounded-xl border-[#1e3a5f] text-[#1e3a5f] hover:bg-[#1e3a5f]/5"
+              >
+                <Lock className="h-4 w-4 mr-2" />
+                Update Password
+              </Button>
+            </div>
           </CardContent>
         </Card>
 
