@@ -35,7 +35,6 @@ import { dummyCalls, formatDuration, formatDateTime } from "@/data/dummyCalls";
 import { useAuth } from "@/contexts/AuthContext";
 import type { DateFilterValue } from "@/components/ui/DateFilter";
 
-const outcomes = Array.from(new Set(dummyCalls.map((c) => c.outcome))).sort();
 const statuses = Array.from(new Set(dummyCalls.map((c) => c.status))).sort();
 const directions = ["Inbound", "Outbound"];
 
@@ -44,7 +43,6 @@ export default function RepCallsView() {
   const repName = user?.name || "";
 
   const [search, setSearch] = useState("");
-  const [outcome, setOutcome] = useState<string>("all");
   const [status, setStatus] = useState<string>("all");
   const [direction, setDirection] = useState<string>("all");
   const [dateFilter, setDateFilter] = useState<DateFilterValue>({
@@ -69,7 +67,6 @@ export default function RepCallsView() {
     return repCalls.filter((call) => {
       const callDate = new Date(call.dateTime);
       const matchesSearch = call.client.toLowerCase().includes(q);
-      const matchesOutcome = outcome === "all" || call.outcome === outcome;
       const matchesStatus = status === "all" || call.status === status;
       const matchesDirection =
         direction === "all" || call.direction === direction;
@@ -85,28 +82,25 @@ export default function RepCallsView() {
 
       return (
         matchesSearch &&
-        matchesOutcome &&
         matchesStatus &&
         matchesDirection &&
         matchesFrom &&
         matchesTo
       );
     });
-  }, [repCalls, search, outcome, status, direction, dateFrom, dateTo]);
+  }, [repCalls, search, status, direction, dateFrom, dateTo]);
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
   const paginated = filtered.slice((page - 1) * pageSize, page * pageSize);
 
   const hasActiveFilters =
     search ||
-    outcome !== "all" ||
     status !== "all" ||
     direction !== "all" ||
     dateFilter.preset !== "last60";
 
   const clearFilters = () => {
     setSearch("");
-    setOutcome("all");
     setStatus("all");
     setDirection("all");
     setDateFilter({ preset: "last60" });
@@ -174,25 +168,6 @@ export default function RepCallsView() {
               />
             </div>
             <Select
-              value={outcome}
-              onValueChange={(v) => {
-                setOutcome(v);
-                setPage(1);
-              }}
-            >
-              <SelectTrigger className="rounded-xl border-slate-200">
-                <SelectValue placeholder="Outcome" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All outcomes</SelectItem>
-                {outcomes.map((o) => (
-                  <SelectItem key={o} value={o}>
-                    {o}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            <Select
               value={status}
               onValueChange={(v) => {
                 setStatus(v);
@@ -255,9 +230,6 @@ export default function RepCallsView() {
                   Status
                 </TableHead>
                 <TableHead className="text-[10px] uppercase tracking-wider text-slate-500 font-semibold">
-                  Outcome
-                </TableHead>
-                <TableHead className="text-[10px] uppercase tracking-wider text-slate-500 font-semibold">
                   Duration
                 </TableHead>
                 <TableHead className="text-[10px] uppercase tracking-wider text-slate-500 font-semibold">
@@ -289,9 +261,6 @@ export default function RepCallsView() {
                   <TableCell>
                     <StatusBadge status={call.status} />
                   </TableCell>
-                  <TableCell>
-                    <OutcomeBadge outcome={call.outcome} />
-                  </TableCell>
                   <TableCell className="text-xs text-slate-700 whitespace-nowrap">
                     {formatDuration(call.durationSeconds)}
                   </TableCell>
@@ -315,7 +284,7 @@ export default function RepCallsView() {
               {paginated.length === 0 && (
                 <TableRow>
                   <TableCell
-                    colSpan={9}
+                    colSpan={8}
                     className="text-center py-12 text-slate-500"
                   >
                     No calls match your filters.

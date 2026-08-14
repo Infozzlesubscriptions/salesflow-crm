@@ -10,6 +10,8 @@ import {
 } from "lucide-react";
 import { AppShell } from "@/components/layout/AppShell";
 import { AiScoreTrendChart } from "@/components/dashboard/AiScoreTrendChart";
+import { CallVolumeChart } from "@/components/dashboard/CallVolumeChart";
+import { DurationDistributionChart } from "@/components/dashboard/DurationDistributionChart";
 import { KpiCard } from "@/components/dashboard/KpiCard";
 import { KpiCallList } from "@/components/dashboard/KpiCallList";
 import { DateFilter, getDateRange } from "@/components/ui/DateFilter";
@@ -25,6 +27,8 @@ import {
   computeHighIntentCalls,
   computeCallsNeedingAttention,
   getAiScoreTrendData,
+  getCallVolumeData,
+  getDurationDistributionData,
 } from "@/lib/dashboardMetrics";
 
 export default function RepDashboard() {
@@ -146,6 +150,17 @@ export default function RepDashboard() {
           </KpiCallList>
         </div>
 
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <CallVolumeChart
+            data={getCallVolumeData(currentCalls)}
+            title="Call Volume Over Time"
+          />
+          <DurationDistributionChart
+            data={getDurationDistributionData(currentCalls)}
+          />
+        </div>
+
+        <AiScoreTrendChart data={getAiScoreTrendData(currentCalls)} />
       </div>
     </AppShell>
   );

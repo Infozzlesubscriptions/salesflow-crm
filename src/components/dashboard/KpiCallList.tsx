@@ -19,7 +19,7 @@ import {
 import { Search, FileText } from "lucide-react";
 import type { CallRecord } from "@/types/call";
 import { CallDetailDrawer } from "@/components/calls/CallDetailDrawer";
-import { ScoreBadge, OutcomeBadge } from "@/components/calls/CallBadges";
+import { ScoreBadge } from "@/components/calls/CallBadges";
 import { formatDateTime, formatDuration } from "@/data/dummyCalls";
 
 export type KpiListType = "high-intent" | "needs-attention" | "follow-ups";
@@ -116,9 +116,6 @@ export function KpiCallList({
                     Client
                   </TableHead>
                   <TableHead className="text-[10px] uppercase tracking-wider text-slate-500 font-semibold">
-                    Outcome
-                  </TableHead>
-                  <TableHead className="text-[10px] uppercase tracking-wider text-slate-500 font-semibold">
                     Duration
                   </TableHead>
                   <TableHead className="text-[10px] uppercase tracking-wider text-slate-500 font-semibold">
@@ -147,9 +144,6 @@ export function KpiCallList({
                         {call.company}
                       </span>
                     </TableCell>
-                    <TableCell>
-                      <OutcomeBadge outcome={call.outcome} />
-                    </TableCell>
                     <TableCell className="text-xs text-slate-700 whitespace-nowrap">
                       {formatDuration(call.durationSeconds)}
                     </TableCell>
@@ -173,7 +167,7 @@ export function KpiCallList({
                 {filtered.length === 0 && (
                   <TableRow>
                     <TableCell
-                      colSpan={7}
+                      colSpan={6}
                       className="text-center py-12 text-slate-500"
                     >
                       No {titles[type].toLowerCase()} match your search.

@@ -320,10 +320,9 @@ export function CallDetailDrawer({
             <ScoreRing score={call.analysis.overallScore} />
           </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mt-5">
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 mt-5">
             <MetaBadge label="Salesperson" value={call.salesperson} />
             <MetaBadge label="Date & Time" value={formatDateTime(call.dateTime)} />
-            <MetaBadge label="Outcome" value={call.outcome} />
             <MetaBadge label="Stage" value={call.stage} />
           </div>
 

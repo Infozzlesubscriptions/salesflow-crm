@@ -42,7 +42,6 @@ import {
 import { useAuth } from "@/contexts/AuthContext";
 import type { DateFilterValue } from "@/components/ui/DateFilter";
 
-const outcomes = Array.from(new Set(dummyCalls.map((c) => c.outcome))).sort();
 const statuses = Array.from(new Set(dummyCalls.map((c) => c.status))).sort();
 const directions = ["Inbound", "Outbound"];
 
@@ -63,7 +62,6 @@ export default function Calls() {
 function ManagerCalls() {
   const [search, setSearch] = useState("");
   const [salesperson, setSalesperson] = useState<string>("all");
-  const [outcome, setOutcome] = useState<string>("all");
   const [status, setStatus] = useState<string>("all");
   const [direction, setDirection] = useState<string>("all");
   const [dateFilter, setDateFilter] = useState<DateFilterValue>({
@@ -88,7 +86,6 @@ function ManagerCalls() {
         call.company.toLowerCase().includes(q);
       const matchesSalesperson =
         salesperson === "all" || call.salesperson === salesperson;
-      const matchesOutcome = outcome === "all" || call.outcome === outcome;
       const matchesStatus = status === "all" || call.status === status;
       const matchesDirection =
         direction === "all" || call.direction === direction;
@@ -120,7 +117,6 @@ function ManagerCalls() {
   const hasActiveFilters =
     search ||
     salesperson !== "all" ||
-    outcome !== "all" ||
     status !== "all" ||
     direction !== "all" ||
     dateFilter.preset !== "last60";
@@ -128,7 +124,6 @@ function ManagerCalls() {
   const clearFilters = () => {
     setSearch("");
     setSalesperson("all");
-    setOutcome("all");
     setStatus("all");
     setDirection("all");
     setDateFilter({ preset: "last60" });
@@ -216,25 +211,6 @@ function ManagerCalls() {
                 </SelectContent>
               </Select>
               <Select
-                value={outcome}
-                onValueChange={(v) => {
-                  setOutcome(v);
-                  setPage(1);
-                }}
-              >
-                <SelectTrigger className="rounded-xl border-slate-200">
-                  <SelectValue placeholder="Outcome" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">All outcomes</SelectItem>
-                  {outcomes.map((o) => (
-                    <SelectItem key={o} value={o}>
-                      {o}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              <Select
                 value={status}
                 onValueChange={(v) => {
                   setStatus(v);
@@ -297,9 +273,6 @@ function ManagerCalls() {
                     Status
                   </TableHead>
                   <TableHead className="text-[10px] uppercase tracking-wider text-slate-500 font-semibold">
-                    Outcome
-                  </TableHead>
-                  <TableHead className="text-[10px] uppercase tracking-wider text-slate-500 font-semibold">
                     Duration
                   </TableHead>
                   <TableHead className="text-[10px] uppercase tracking-wider text-slate-500 font-semibold">
@@ -331,9 +304,6 @@ function ManagerCalls() {
                     <TableCell>
                       <StatusBadge status={call.status} />
                     </TableCell>
-                    <TableCell>
-                      <OutcomeBadge outcome={call.outcome} />
-                    </TableCell>
                     <TableCell className="text-xs text-slate-700 whitespace-nowrap">
                       {formatDuration(call.durationSeconds)}
                     </TableCell>
@@ -357,7 +327,7 @@ function ManagerCalls() {
                 {paginated.length === 0 && (
                   <TableRow>
                     <TableCell
-                      colSpan={9}
+                      colSpan={8}
                       className="text-center py-12 text-slate-500"
                     >
                       No calls match your filters.

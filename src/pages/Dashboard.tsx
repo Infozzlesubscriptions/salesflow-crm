@@ -12,6 +12,8 @@ import {
 import { AppShell } from "@/components/layout/AppShell";
 import { AiScoreTrendChart } from "@/components/dashboard/AiScoreTrendChart";
 import { CallsByRepChart } from "@/components/dashboard/CallsByRepChart";
+import { CallVolumeChart } from "@/components/dashboard/CallVolumeChart";
+import { DurationDistributionChart } from "@/components/dashboard/DurationDistributionChart";
 import { KpiCard } from "@/components/dashboard/KpiCard";
 import { KpiCallList } from "@/components/dashboard/KpiCallList";
 import { DateFilter, getDateRange } from "@/components/ui/DateFilter";
@@ -28,6 +30,8 @@ import {
   computeCallsNeedingAttention,
   getRepChartData,
   getAiScoreTrendData,
+  getCallVolumeData,
+  getDurationDistributionData,
 } from "@/lib/dashboardMetrics";
 
 export default function Dashboard() {
@@ -148,6 +152,16 @@ export default function Dashboard() {
             subtitle="On the floor"
             icon={Users}
             trend={computeTrend(activeReps, previousActiveReps)}
+          />
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <CallVolumeChart
+            data={getCallVolumeData(currentCalls)}
+            title="Call Volume Over Time"
+          />
+          <DurationDistributionChart
+            data={getDurationDistributionData(currentCalls)}
           />
         </div>
 

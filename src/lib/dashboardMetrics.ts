@@ -101,3 +101,44 @@ export function getAiScoreTrendData(calls: CallRecord[]) {
       score: Math.round(scores.reduce((a, b) => a + b, 0) / scores.length),
     }));
 }
+
+export function getCallVolumeData(calls: CallRecord[]) {
+  const byDay: Record<string, { iso: string; count: number }> = {};
+  calls.forEach((call) => {
+    const d = new Date(call.dateTime);
+    const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(
+      2,
+      "0"
+    )}-${String(d.getDate()).padStart(2, "0")}`;
+    if (!byDay[iso]) {
+      byDay[iso] = { iso, count: 0 };
+    }
+    byDay[iso].count += 1;
+  });
+  return Object.values(byDay)
+    .sort((a, b) => a.iso.localeCompare(b.iso))
+    .map(({ iso, count }) => ({
+      period: new Date(iso).toLocaleDateString("en-US", {
+        month: "short",
+        day: "numeric",
+      }),
+      count,
+    }));
+}
+
+export function getDurationDistributionData(calls: CallRecord[]) {
+  const buckets = [
+    { range: "< 5 min", min: 0, max: 300 },
+    { range: "5–10 min", min: 300, max: 600 },
+    { range: "10–20 min", min: 600, max: 1200 },
+    { range: "20+ min", min: 1200, max: Infinity },
+  ];
+  const counts = buckets.map((bucket) => ({ ...bucket, count: 0 }));
+  calls.forEach((call) => {
+    const bucket = counts.find(
+      (b) => call.durationSeconds >= b.min && call.durationSeconds < b.max
+    );
+    if (bucket) bucket.count += 1;
+  });
+  return counts.map(({ range, count }) => ({ range, count }));
+}
