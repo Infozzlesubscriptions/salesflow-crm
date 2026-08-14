@@ -1,4 +1,5 @@
 import type { CallRecord } from "@/types/call";
+import { startOfWeek, endOfWeek, format } from "date-fns";
 
 export interface KpiTrend {
   value: string;
@@ -81,25 +82,39 @@ export function getRepChartData(calls: CallRecord[]) {
 }
 
 export function getAiScoreTrendData(calls: CallRecord[]) {
-  const byWeek: Record<string, number[]> = {};
+  const byWeek: Record<
+    string,
+    { scores: number[]; start: Date; end: Date }
+  > = {};
+
   calls.forEach((call) => {
     const date = new Date(call.dateTime);
-    const start = new Date(date.getFullYear(), 0, 1);
-    const days = Math.floor(
-      (date.getTime() - start.getTime()) / (24 * 60 * 60 * 1000)
-    );
-    const week = Math.ceil(days / 7);
-    const key = `W${week.toString().padStart(2, "0")}`;
-    byWeek[key] = byWeek[key] || [];
-    byWeek[key].push(call.aiScore);
+    const weekStart = startOfWeek(date);
+    const weekEnd = endOfWeek(date);
+    const key = weekStart.toISOString();
+
+    if (!byWeek[key]) {
+      byWeek[key] = { scores: [], start: weekStart, end: weekEnd };
+    }
+    byWeek[key].scores.push(call.aiScore);
   });
-  return Object.entries(byWeek)
-    .sort(([a], [b]) => a.localeCompare(b))
+
+  return Object.values(byWeek)
+    .sort((a, b) => a.start.getTime() - b.start.getTime())
     .slice(-8)
-    .map(([period, scores]) => ({
-      period,
-      score: Math.round(scores.reduce((a, b) => a + b, 0) / scores.length),
-    }));
+    .map(({ scores, start, end }) => {
+      const sameMonth =
+        start.getMonth() === end.getMonth() &&
+        start.getFullYear() === end.getFullYear();
+      const period = sameMonth
+        ? `${format(start, "MMM d")}–${format(end, "d")}`
+        : `${format(start, "MMM d")}–${format(end, "MMM d")}`;
+
+      return {
+        period,
+        score: Math.round(scores.reduce((a, b) => a + b, 0) / scores.length),
+      };
+    });
 }
 
 export function getCallVolumeData(calls: CallRecord[]) {
