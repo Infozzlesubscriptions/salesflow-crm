@@ -75,7 +75,9 @@ function isValidUser(value: unknown): value is User {
     "name" in value &&
     "email" in value &&
     "role" in value &&
-    ((value as User).role === "manager" || (value as User).role === "rep")
+    ((value as User).role === "manager" ||
+      (value as User).role === "rep" ||
+      (value as User).role === "admin")
   );
 }
 

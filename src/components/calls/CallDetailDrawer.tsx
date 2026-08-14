@@ -33,7 +33,6 @@ import {
   CalendarArrowUp,
   ShieldCheck,
   FileText,
-  Bot,
   StickyNote,
   Save,
   Mail,
@@ -353,7 +352,7 @@ export function CallDetailDrawer({
               variant="outline"
               size="sm"
               onClick={() => {
-                setContactOpen(true);
+                setContactOpen(false);
                 scrollTo(transcriptRef);
               }}
               className="rounded-xl border-slate-200 text-slate-700 hover:bg-slate-50"
